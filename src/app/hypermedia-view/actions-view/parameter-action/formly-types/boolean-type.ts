@@ -1,5 +1,6 @@
 import {Component, OnInit, ViewEncapsulation} from '@angular/core';
 import { FormlyFieldCheckbox } from '@ngx-formly/material/checkbox';
+import { FormlyFieldConfig } from '@ngx-formly/core';
 
 @Component({
     selector: 'boolean-type',
@@ -33,31 +34,23 @@ export class BooleanTypeComponent extends FormlyFieldCheckbox implements OnInit 
   state: number = -1;
   isNullable: boolean = false;
 
-  override ngAfterViewInit() {
-    super.ngAfterViewInit();
-    switch (this.model[this.field.key + '']) {
-      case true:
-        this.state = 1;
-        this.formControl.setValue(true);
-        break;
-      case false:
-        this.state = -1;
-        this.formControl.setValue(false);
-        break;
-      default:
-        this.formControl.setValue(this.isNullable ? null : false);
-        break;
+  prePopulate(field: FormlyFieldConfig) {
+    // Let Formly apply the initial value before creating controls and checking bindings.
+    if (field.defaultValue === undefined) {
+      field.defaultValue = this.allowsNull(field) ? null : false;
     }
   }
 
   ngOnInit() {
-    const schemaType = (this.field.validators ?? {})['type']?.schemaType;
-    this.isNullable =
-      Array.isArray(schemaType) &&
+    this.isNullable = this.allowsNull(this.field);
+    this.state = this.formControl.value === true ? 1
+      : this.isNullable && this.formControl.value == null ? 0 : -1;
+  }
+
+  private allowsNull(field: FormlyFieldConfig): boolean {
+    const schemaType = (field.validators ?? {})['type']?.schemaType;
+    return Array.isArray(schemaType) &&
       (schemaType.includes(null) || schemaType.includes('null'));
-    if (this.isNullable) {
-      this.state = 0;
-    }
   }
 
   click(_event: PointerEvent) {
