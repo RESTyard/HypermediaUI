@@ -13,20 +13,23 @@ import {Store} from "@ngrx/store";
 import {AppSettings, GeneralSettings} from "../../../settings/app-settings";
 import {selectEffectiveGeneralSettings} from "../../../store/selectors";
 import { FormGroup } from '@angular/forms';
-import { FormlyFieldConfig } from '@ngx-formly/core';
+import { FormlyFieldConfig, FormlyFormBuilder } from '@ngx-formly/core';
 import { FormlyJsonschema } from '@ngx-formly/core/json-schema';
-import {createActionFormlyFields} from '../../formly-extensions';
 import { getIconForMimeType } from '../../mime-type-icon-mapping';
+import {actionParameterValue, createActionFormlyFields, describeInvalidControls} from '../../formly-extensions';
 
 @Component({
     selector: 'app-file-upload-action',
     templateUrl: './file-upload-action.component.html',
     styleUrls: ['./file-upload-action.component.scss'],
+    // Field types such as arrays need this component's view context during preparation.
+    providers: [FormlyFormBuilder],
     standalone: false
 })
 export class FileUploadActionComponent implements OnInit {
   private hypermediaClientService = inject(HypermediaClientService);
   private formlyJsonschema = inject(FormlyJsonschema);
+  private formlyFormBuilder = inject(FormlyFormBuilder);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
   private store = inject<Store<{
@@ -72,8 +75,12 @@ export class FileUploadActionComponent implements OnInit {
 
   ngOnInit() {
     this.action.waheActionParameterJsonSchema?.subscribe((jsonSchema) => {
-      this.formlyFields = createActionFormlyFields(this.formlyJsonschema, jsonSchema);
-      this.model = this.action.defaultValues;
+      const fields = createActionFormlyFields(this.formlyJsonschema, jsonSchema);
+      const model = this.action.defaultValues ?? {};
+      // Initialize validity before the lazy panel renders bindings that depend on it.
+      this.formlyFormBuilder.build({form: this.form, fieldGroup: fields, model, options: {}});
+      this.model = model;
+      this.formlyFields = fields;
     });
   }
 
@@ -139,6 +146,11 @@ export class FileUploadActionComponent implements OnInit {
 
   canSubmit = () => this.hasFiles() && this.form.valid;
 
+  submitBlockedReason = () => [
+    ...(this.hasFiles() ? [] : ['Please select a file.']),
+    ...(this.form.valid ? [] : [`Please fix: ${describeInvalidControls(this.form).join(', ')}`]),
+  ].join(' ');
+
   onSubmit() {
     if (!this.canSubmit()) {
       return;
@@ -175,7 +187,7 @@ export class FileUploadActionComponent implements OnInit {
   private doSubmit() {
     this.action.files = this.files;
     if (this.action.waheActionParameterName) {
-      this.action.parameters = this.form.value;
+      this.action.parameters = actionParameterValue(this.form, this.formlyFields);
     }
     this.actionResult= ActionResults.pending;
     this.executed = true;

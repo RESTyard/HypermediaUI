@@ -59,6 +59,13 @@ const customer = {
       fields: [{ name: 'address', type: 'application/json', class: [`${api}/schemas/address`] }],
     },
     {
+      name: 'moveTo', title: 'Move to', method: 'PUT', href: `${api}/customers/42/move`, type: 'application/json',
+      fields: [{
+        name: 'address', type: 'application/json', class: [`${api}/schemas/address`],
+        value: { street: '1 Default Lane', city: 'Paris', labels: [] },
+      }],
+    },
+    {
       name: 'uploadAvatar', title: 'Upload avatar', method: 'POST', href: `${api}/customers/42/avatar`, type: 'multipart/form-data',
       fields: [{ name: 'file', type: 'file', accept: 'text/plain' }],
     },
@@ -82,7 +89,10 @@ async function installApi(page: import('@playwright/test').Page) {
         case '/schemas/address': return route.fulfill({
           contentType: 'application/json',
           body: JSON.stringify({
-            type: 'object', required: ['street'], properties: { street: { type: 'string' }, city: { type: 'string' } },
+            type: 'object', required: ['street', 'labels'], properties: {
+              street: { type: 'string' }, city: { type: 'string' },
+              tags: { type: ['array', 'null'], items: { type: 'string' } }, labels: { type: 'array', items: { type: 'string' } },
+            },
           }),
         });
         case '/documents/data': return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ document: 'ordinary JSON' }) });
@@ -138,7 +148,11 @@ async function installApi(page: import('@playwright/test').Page) {
     }
     if (url.pathname === '/customers/42/address') {
       expect(request.method()).toBe('PUT');
-      expect(request.postDataJSON()).toEqual([{ address: { street: '12 Analytical Engine Way', city: 'London' } }]);
+      expect(request.postDataJSON()).toEqual([{ address: { street: '12 Analytical Engine Way', city: 'London', tags: null, labels: [] } }]);
+      return json({}, 204);
+    }
+    if (url.pathname === '/customers/42/move') {
+      expect(request.postDataJSON()).toEqual([{ address: { street: '1 Default Lane', city: 'Paris', tags: null, labels: [] } }]);
       return json({}, 204);
     }
     if (url.pathname === '/customers/42/avatar') {
@@ -184,6 +198,36 @@ test('executes an action with parameters', async ({ page }) => {
   await page.locator('button', { hasText: 'Change address' }).click();
   await page.getByLabel('street').fill('12 Analytical Engine Way');
   await page.getByLabel('city').fill('London');
+
+  // a nullable array starts as null, a non-nullable one without default value is missing
+  const tags = page.locator('formly-array-type', { hasText: 'tags' });
+  const labels = page.locator('formly-array-type', { hasText: 'labels' });
+  await expect(tags.locator('legend')).toHaveText('tags');
+  await expect(tags).toContainText('null');
+  await expect(labels.locator('legend')).toHaveText('labels *');
+  await expect(labels).toContainText('not set');
+  await expect(page.getByRole('button', { name: 'Submit' })).toBeDisabled();
+
+  // removing the last item leaves an empty array
+  await labels.locator('.add-button').click();
+  await labels.locator('.delete-button').click();
+  await expect(labels).toContainText('empty');
+
+  // a nullable array can be set back to null
+  await tags.locator('.add-button', { hasText: 'add' }).click();
+  await tags.locator('.add-button', { hasText: 'backspace' }).click();
+  await expect(tags).toContainText('null');
+
+  await page.getByRole('button', { name: 'Submit' }).click();
+  await expect(page.locator('app-parameter-action .success')).toBeVisible();
+});
+
+test('takes arrays from the default values', async ({ page }) => {
+  await openEntryPoint(page);
+  await page.getByRole('link', { name: 'customer' }).click();
+
+  await page.locator('button', { hasText: 'Move to' }).click();
+  await expect(page.locator('formly-array-type', { hasText: 'labels' })).toContainText('empty');
   await page.getByRole('button', { name: 'Submit' }).click();
   await expect(page.locator('app-parameter-action .success')).toBeVisible();
 });
@@ -233,6 +277,56 @@ test('uploads a file through a file-upload action', async ({ page }) => {
   await expect(page.locator('.file-name')).toHaveText('avatar.txt');
   await page.getByRole('button', { name: 'Upload', exact: true }).click();
   await expect(page.locator('app-file-upload-action .success')).toBeVisible();
+});
+
+test('opens and submits an upload with required text and a boolean flag without NG0100', async ({ page }) => {
+  const expressionErrors: string[] = [];
+  page.on('pageerror', error => {
+    if (error.message.includes('NG0100')) expressionErrors.push(error.message);
+  });
+  page.on('console', message => {
+    if (message.type() === 'error' && message.text().includes('NG0100')) expressionErrors.push(message.text());
+  });
+  await page.route(`${api}/customers/42`, route => route.fulfill({
+    contentType: siren,
+    body: JSON.stringify({
+      ...customer,
+      actions: [{
+        name: 'uploadImageForCar', title: 'Upload image for car', method: 'POST',
+        href: `${api}/customers/42/image`, type: 'multipart/form-data',
+        fields: [
+          {name: 'file', type: 'file', accept: 'image/png'},
+          {name: 'parameters', type: 'application/json', class: [`${api}/schemas/upload-image`]},
+        ],
+      }],
+    }),
+  }));
+  await page.route(`${api}/schemas/upload-image`, route => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      type: 'object', properties: {Text: {type: 'string'}, Flag: {type: 'boolean'}}, required: ['Text', 'Flag'],
+    }),
+  }));
+  await page.route(`${api}/customers/42/image`, route => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postData()).toContain('"Text":"Image description"');
+    expect(route.request().postData()).toContain('"Flag":false');
+    return route.fulfill({status: 204});
+  });
+
+  await openEntryPoint(page);
+  await page.getByRole('link', {name: 'customer'}).click();
+  await page.locator('button', {hasText: 'Upload image for car'}).click();
+  await expect(page.getByRole('checkbox', {name: 'Flag'})).not.toBeChecked();
+  const upload = page.getByRole('button', {name: 'Upload', exact: true});
+  await expect(upload).toBeDisabled();
+  await page.locator('input[type="file"]').setInputFiles({name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('image content')});
+  await expect(upload).toBeDisabled();
+  await page.getByLabel('Text').fill('Image description');
+  await expect(upload).toBeEnabled();
+  await upload.click();
+  await expect(page.locator('app-file-upload-action .success')).toBeVisible();
+  expect(expressionErrors).toEqual([]);
 });
 
 test('rejects files that do not meet upload constraints', async ({ page }) => {
