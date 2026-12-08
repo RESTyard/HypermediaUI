@@ -94,7 +94,7 @@ export class FileUploadActionComponent implements OnInit {
   }
 
   onSelect(value: FileInputValue) {
-    const selectedFiles = value === null ? [] : Array.isArray(value) ? value : [value];
+    const selectedFiles = value == null ? [] : Array.isArray(value) ? value : [value];
     const acceptedFiles: File[] = [];
     const rejectedFilesMessage: string[] = [];
 
