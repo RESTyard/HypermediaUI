@@ -44,7 +44,7 @@
             <mat-icon class="fileIcon">{{ getIconForFile(file) }}</mat-icon>
             <span class="file-name" [matTooltip]="file.name">{{ file.name }}</span>
             <span class="size">{{file.size | fileSize}}</span>
-            <button type="button" mat-icon-button aria-label="Remove {{ file.name }}" (click)="$event.stopPropagation(); onRemove(file)">
+            <button type="button" mat-icon-button aria-label="Remove {{ file.name }}" (keydown.code.enter)="$event.stopPropagation()" (click)="$event.stopPropagation(); onRemove(file)">
               <mat-icon>close</mat-icon>
             </button>
           </div>
