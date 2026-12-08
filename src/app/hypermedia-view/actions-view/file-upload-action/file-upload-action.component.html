@@ -28,7 +28,7 @@
                fileInput
                mode="replace"
                [multiple]="action.FileUploadConfiguration.AllowMultiple"
-               [accept]="action.FileUploadConfiguration.Accept.length > 0 ? action.FileUploadConfiguration.Accept.join(',') : ''"
+               [accept]="action.FileUploadConfiguration.Accept.length > 0 ? action.FileUploadConfiguration.Accept.join(',') : '*'"
                [attr.webkitdirectory]="action.FileUploadConfiguration.AllowMultiple ? '' : null"
                (selectionChange)="onSelect($event)" />
         @if (action.FileUploadConfiguration.AllowMultiple === false) {
