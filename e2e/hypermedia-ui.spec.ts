@@ -287,6 +287,56 @@ test('uploads a file through a file-upload action', async ({ page }) => {
   await expect(page.locator('app-file-upload-action .success')).toBeVisible();
 });
 
+test('opens and submits an upload with required text and a boolean flag without NG0100', async ({ page }) => {
+  const expressionErrors: string[] = [];
+  page.on('pageerror', error => {
+    if (error.message.includes('NG0100')) expressionErrors.push(error.message);
+  });
+  page.on('console', message => {
+    if (message.type() === 'error' && message.text().includes('NG0100')) expressionErrors.push(message.text());
+  });
+  await page.route(`${api}/customers/42`, route => route.fulfill({
+    contentType: siren,
+    body: JSON.stringify({
+      ...customer,
+      actions: [{
+        name: 'uploadImageForCar', title: 'Upload image for car', method: 'POST',
+        href: `${api}/customers/42/image`, type: 'multipart/form-data',
+        fields: [
+          {name: 'file', type: 'file', accept: 'image/png'},
+          {name: 'parameters', type: 'application/json', class: [`${api}/schemas/upload-image`]},
+        ],
+      }],
+    }),
+  }));
+  await page.route(`${api}/schemas/upload-image`, route => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({
+      type: 'object', properties: {Text: {type: 'string'}, Flag: {type: 'boolean'}}, required: ['Text', 'Flag'],
+    }),
+  }));
+  await page.route(`${api}/customers/42/image`, route => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().postData()).toContain('"Text":"Image description"');
+    expect(route.request().postData()).toContain('"Flag":false');
+    return route.fulfill({status: 204});
+  });
+
+  await openEntryPoint(page);
+  await page.getByRole('link', {name: 'customer'}).click();
+  await page.locator('button', {hasText: 'Upload image for car'}).click();
+  await expect(page.getByRole('checkbox', {name: 'Flag'})).not.toBeChecked();
+  const upload = page.getByRole('button', {name: 'Upload', exact: true});
+  await expect(upload).toBeDisabled();
+  await page.locator('input[type="file"]').setInputFiles({name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('image content')});
+  await expect(upload).toBeDisabled();
+  await page.getByLabel('Text').fill('Image description');
+  await expect(upload).toBeEnabled();
+  await upload.click();
+  await expect(page.locator('app-file-upload-action .success')).toBeVisible();
+  expect(expressionErrors).toEqual([]);
+});
+
 test('rejects files that do not meet upload constraints', async ({ page }) => {
   await openEntryPoint(page);
   await page.getByRole('link', { name: 'customer' }).click();
