@@ -240,6 +240,68 @@ test('takes arrays from the default values', async ({ page }) => {
   await expect(page.locator('app-parameter-action .success')).toBeVisible();
 });
 
+test('renders a delayed action schema without another click', async ({ page }) => {
+  let releaseSchema!: () => void;
+  const schemaReleased = new Promise<void>(resolve => { releaseSchema = resolve; });
+  await page.route(`${api}/schemas/address`, async route => {
+    await schemaReleased;
+    await route.fulfill({contentType: 'application/json', body: JSON.stringify({
+      type: 'object', properties: {street: {type: 'string'}}, required: ['street'],
+    })});
+  });
+  await openEntryPoint(page);
+  await page.getByRole('link', {name: 'customer', exact: true}).click();
+  const schemaRequest = page.waitForRequest(`${api}/schemas/address`);
+  await page.locator('button', {hasText: 'Change address'}).click();
+  await schemaRequest;
+  await expect(page.getByLabel('street')).toHaveCount(0);
+  releaseSchema();
+  await expect(page.getByLabel('street')).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Submit', exact: true})).toBeDisabled();
+});
+
+test('keeps array values and validation with the remaining rows after deleting the middle row', async ({ page }) => {
+  await page.route(`${api}/schemas/address`, route => route.fulfill({
+    contentType: 'application/json', body: JSON.stringify({
+      type: 'object', properties: {labels: {type: 'array', items: {type: 'string', minLength: 2}}},
+    }),
+  }));
+  await page.route(`${api}/customers/42/move`, async route => {
+    expect(route.request().postDataJSON()).toEqual([{address: {labels: ['first', 'third']}}]);
+    await route.fulfill({status: 204});
+  });
+  await openEntryPoint(page);
+  await page.getByRole('link', {name: 'customer', exact: true}).click();
+  await page.locator('button', {hasText: 'Move to'}).click();
+  const array = page.locator('formly-array-type', {hasText: 'labels'});
+  const inputs = array.locator('input');
+  for (const value of ['first', 'middle', 'x']) {
+    await array.locator('.add-button', {hasText: 'add'}).click();
+    await inputs.last().fill(value);
+  }
+  await inputs.last().blur();
+  await expect(page.getByRole('button', {name: 'Submit', exact: true})).toBeDisabled();
+  await array.locator('.delete-button').nth(1).click();
+  await expect(inputs).toHaveCount(2);
+  await expect(inputs.nth(0)).toHaveValue('first');
+  await expect(inputs.nth(1)).toHaveValue('x');
+  await expect(inputs.nth(1)).toHaveAttribute('aria-invalid', 'true');
+  await inputs.nth(1).fill('third');
+  await page.getByRole('button', {name: 'Submit', exact: true}).click();
+  await expect(page.locator('app-parameter-action .success')).toBeVisible();
+});
+
+test('copies an API link to the clipboard from its menu', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openEntryPoint(page);
+  const linkGroup = page.locator('app-link-view .link-group').filter({
+    has: page.getByRole('link', {name: 'customer', exact: true}),
+  });
+  await linkGroup.locator('.dropdown-button').click();
+  await page.locator('button[mattooltip="copy to clipboard"]').click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`${api}/customers/42`);
+});
+
 test('requires confirmation for an action with a warning configuration', async ({ page }) => {
   await openEntryPoint(page);
   await page.getByRole('link', { name: 'customer' }).click();
@@ -462,7 +524,7 @@ test('expands and collapses all top level embedded entities with + and -', async
   await expect(summaryHeader).toHaveAttribute('aria-expanded', 'true');
 
   await page.getByRole('button', { name: 'Expand all embedded entities' }).first().hover();
-  await expect(page.locator('.mat-mdc-tooltip')).toHaveText('Expand all embedded entities (+)');
+  await expect(page.locator('.mat-mdc-tooltip:visible')).toHaveText('Expand all embedded entities (+)');
 });
 
 test('previews JSON, text, and image link content', async ({ page }) => {

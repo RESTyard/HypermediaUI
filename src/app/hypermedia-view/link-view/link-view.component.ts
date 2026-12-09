@@ -1,5 +1,5 @@
 import { HypermediaClientService } from '../hypermedia-client.service';
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { HypermediaLink } from '../siren-parser/hypermedia-link';
 import { getDisplayTextForRelation } from '../display-text-mapping';
 import { getIconForRelation } from '../icon-mapping';
@@ -18,6 +18,7 @@ import {EntitySearchService} from "../search/entity-search.service";
     selector: 'app-link-view',
     templateUrl: './link-view.component.html',
     styleUrls: ['./link-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LinkViewComponent {

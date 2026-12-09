@@ -1,5 +1,5 @@
 import { HypermediaClientService } from '../hypermedia-view/hypermedia-client.service';
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
 import { AppConfig } from 'src/app.config.service';
 import { Store } from '@ngrx/store';
@@ -11,6 +11,7 @@ import { ApiPath } from '../hypermedia-view/api-path';
     selector: 'app-main-page',
     templateUrl: './main-page.component.html',
     styleUrls: ['./main-page.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MainPageComponent {

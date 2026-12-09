@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing'
 
 import { FileUploadActionComponent } from './file-upload-action.component';
 import { ProblemDetailsViewComponent } from 'src/app/error-dialog/problem-details-view/problem-details-view.component';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHypermediaClientServiceMock } from 'src/app/test/HypermediaClientServiceMock';
 import { MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
 import { MatIcon } from '@angular/material/icon';
@@ -99,7 +99,7 @@ describe('FileUploadActionComponent', () => {
         MatCheckboxModule,
       ],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideHypermediaClientServiceMock(),
         { provide: MatDialog, useValue: {} },
@@ -191,6 +191,22 @@ describe('FileUploadActionComponent', () => {
     expect(component.form.get('Text')?.hasError('required')).toBeTrue();
     expect(tooltip().message).toBe('Please select a file. Please fix: Text (required)');
     expect(uploadButton().disabled).toBeTrue();
+  });
+
+  it('renders delayed default parameters when the initially closed panel is opened', () => {
+    const schema = new Subject<object>();
+    component.action.waheActionParameterJsonSchema = schema;
+    component.action.defaultValues = {Text: 'Delayed default'};
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('formly-form input')).toBeNull();
+
+    schema.next(requiredTextSchema);
+    fixture.detectChanges();
+    openPanel();
+
+    expect(fixture.nativeElement.querySelector('formly-form input').value).toBe('Delayed default');
+    expect(component.form.valid).toBeTrue();
+    expect(tooltip().message).toBe('Please select a file.');
   });
 
   it('preserves default parameters when the prepared form is rendered', () => {

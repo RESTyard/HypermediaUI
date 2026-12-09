@@ -1,5 +1,5 @@
 import { HypermediaClientService, ActionResults } from '../../hypermedia-client.service';
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { HypermediaAction } from '../../siren-parser/hypermedia-action';
 import { ProblemDetailsError } from 'src/app/error-dialog/problem-details-error';
 import { getIconForHttpMethod } from '../../icon-mapping';
@@ -14,6 +14,7 @@ import {Store} from "@ngrx/store";
     selector: 'app-parameterless-action-view',
     templateUrl: './parameterless-action-view.component.html',
     styleUrls: ['./parameterless-action-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ParameterlessActionViewComponent {

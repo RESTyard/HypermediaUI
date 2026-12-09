@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef} from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SettingsService } from '../services/settings.service';
@@ -7,6 +7,7 @@ import { SettingsService } from '../services/settings.service';
     selector: 'app-settings-view',
     templateUrl: './settings-view.component.html',
     styleUrls: ['./settings-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SettingsViewComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, Input, effect, inject, viewChildren } from '@angular/core';
+import { Component, Input, effect, inject, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatExpansionPanel } from '@angular/material/expansion';
 import { EmbeddedLinkEntity } from '../siren-parser/embedded-link-entity';
@@ -24,6 +24,7 @@ import {
     selector: 'app-embedded-entity-view',
     templateUrl: './embedded-entity-view.component.html',
     styleUrls: ['./embedded-entity-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmbeddedEntityViewComponent {

@@ -1,5 +1,5 @@
 import {CommonModule} from '@angular/common';
-import {HttpClient, provideHttpClient, withInterceptorsFromDi} from '@angular/common/http';
+import {HttpClient, provideHttpClient, withInterceptorsFromDi, withXhr} from '@angular/common/http';
 import {LOCALE_ID, NgModule} from '@angular/core';
 
 import {ActionsViewComponent} from './actions-view/actions-view.component';
@@ -190,7 +190,7 @@ import {MatSlideToggleModule} from '@angular/material/slide-toggle';
     SirenDeserializer,
     SchemaSimplifier,
     HttpClient,
-    provideHttpClient(withInterceptorsFromDi()),
+    provideHttpClient(withXhr(), withInterceptorsFromDi()),
     {
       provide: LOCALE_ID,
       useValue: navigator.language,

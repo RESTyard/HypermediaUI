@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { getBaseMimeType, getIconForMimeType } from '../mime-type-icon-mapping';
 import { HypermediaClientService } from '../hypermedia-client.service';
 import { TextPreviewComponent } from './text-preview/text-preview.component';
@@ -16,6 +16,7 @@ export enum PreviewType {
   selector: 'app-non-siren-view',
   templateUrl: './non-siren-view.component.html',
   styleUrl: './non-siren-view.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class NonSirenViewComponent {
