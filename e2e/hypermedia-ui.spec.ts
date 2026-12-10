@@ -250,8 +250,8 @@ test('renders a delayed action schema without another click', async ({ page }) =
     })});
   });
   await openEntryPoint(page);
-  await page.getByRole('link', {name: 'customer', exact: true}).click();
   const schemaRequest = page.waitForRequest(`${api}/schemas/address`);
+  await page.getByRole('link', {name: 'customer', exact: true}).click();
   await page.locator('button', {hasText: 'Change address'}).click();
   await schemaRequest;
   await expect(page.getByLabel('street')).toHaveCount(0);
