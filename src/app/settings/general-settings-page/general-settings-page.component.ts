@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AppSettings, GeneralSettings } from '../app-settings';
@@ -11,6 +11,7 @@ import { AppConfig } from 'src/app.config.service';
     selector: 'app-general-settings-page',
     templateUrl: './general-settings-page.component.html',
     styleUrls: ['./general-settings-page.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GeneralSettingsPageComponent implements OnInit {

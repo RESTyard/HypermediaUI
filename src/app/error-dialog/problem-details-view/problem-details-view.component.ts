@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ClipboardService } from 'ngx-clipboard';
 import { ProblemDetailsError } from '../problem-details-error';
 
@@ -6,6 +6,7 @@ import { ProblemDetailsError } from '../problem-details-error';
     selector: 'app-problem-details-view',
     templateUrl: './problem-details-view.component.html',
     styleUrls: ['./problem-details-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ProblemDetailsViewComponent {

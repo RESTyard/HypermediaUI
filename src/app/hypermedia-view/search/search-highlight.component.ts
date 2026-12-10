@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { EntitySearchService } from './entity-search.service';
 import { SearchField } from './entity-search';
 import { splitByRanges, TextSegment } from './search-matcher';
@@ -11,6 +11,7 @@ import { splitByRanges, TextSegment } from './search-matcher';
     .search-mark { background-color: #fff176; color: inherit; padding: 0; border-radius: 2px; }
     .search-mark.current { background-color: #ff9800; }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class SearchHighlightComponent {

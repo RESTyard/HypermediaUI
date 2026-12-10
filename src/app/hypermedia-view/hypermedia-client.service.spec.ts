@@ -1,7 +1,7 @@
 import { TestBed, inject } from '@angular/core/testing';
 
 import { HypermediaClientService } from './hypermedia-client.service';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ObservableLruCache } from './api-access/observable-lru-cache';
@@ -26,7 +26,7 @@ describe('HypermediaClientService', () => {
       ],
       providers: [
         HypermediaClientService,
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         ObservableLruCache,
         SirenDeserializer,

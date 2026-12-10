@@ -1,4 +1,4 @@
-import {Component, OnInit, ViewEncapsulation} from '@angular/core';
+import {Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy} from '@angular/core';
 import { FormlyFieldCheckbox } from '@ngx-formly/material/checkbox';
 import { FormlyFieldConfig } from '@ngx-formly/core';
 
@@ -28,6 +28,7 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
       }
     `,
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class BooleanTypeComponent extends FormlyFieldCheckbox implements OnInit {

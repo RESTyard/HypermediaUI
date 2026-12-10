@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClipboardService } from 'ngx-clipboard';
 import { EntitySearchService } from '../search/entity-search.service';
@@ -11,6 +11,7 @@ const defaultDepth = 2;
     selector: 'app-raw-view',
     templateUrl: './raw-view.component.html',
     styleUrls: ['./raw-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RawViewComponent {

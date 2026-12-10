@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import {HypermediaAction} from '../../siren-parser/hypermedia-action';
 import {FileInputValue} from '@ngx-dropzone/cdk';
 import {ActionResults, HypermediaClientService} from '../../hypermedia-client.service';
@@ -24,6 +24,7 @@ import {actionParameterValue, createActionFormlyFields, describeInvalidControls}
     styleUrls: ['./file-upload-action.component.scss'],
     // Field types such as arrays need this component's view context during preparation.
     providers: [FormlyFormBuilder],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FileUploadActionComponent implements OnInit {
