@@ -1,34 +1,39 @@
-<mat-card  class="problem-details-view">
-  <mat-card-header>
-    <mat-card-title>{{problemDetailsError?.title === "" ? "Error": problemDetailsError?.title}}</mat-card-title>
-    <mat-card-subtitle>{{problemDetailsError?.type}} [{{getStatusCodeMessage($safeNavigationMigration(problemDetailsError?.status))}}]</mat-card-subtitle>
+@if (problemDetailsError; as error) {
+  <mat-card class="problem-details-view">
+    <mat-card-header>
+      <mat-card-title>{{ error.title || "Error" }}</mat-card-title>
+      <mat-card-subtitle>
+        {{ error.type }} [{{ getStatusCodeMessage(error.status) }}]
+      </mat-card-subtitle>
+    </mat-card-header>
 
-  </mat-card-header>
+    <mat-card-content>
+      @if (error.detail) {
+        <p>{{ error.detail }}</p>
+      }
+      @if (error.instance) {
+        <p>See: {{ error.instance }}</p>
+      }
+    </mat-card-content>
 
-  <mat-card-content>
-    @if (problemDetailsError?.detail) {
-      <p>{{problemDetailsError?.detail}}</p>
-    }
-    @if (problemDetailsError?.instance) {
-      <p>{{"See: " + problemDetailsError?.instance}}</p>
-    }
-  </mat-card-content>
-
-  @if (problemDetailsError?.rawObject) {
-    <mat-divider></mat-divider>
-    <div class="raw-response-container">
-      <div class="raw-response-header">
-        <span class="raw-response-title">Raw response</span>
-        <button mat-icon-button
-                class="CopyToClipboardButton hoverButton"
-                (click)="copyToClipBoard($event)"
-                matTooltip="Copy raw response body to clipboard"
-                color="primary">
-          <mat-icon>assignment</mat-icon>
-        </button>
+    @if (error.rawObject) {
+      <mat-divider></mat-divider>
+      <div class="raw-response-container">
+        <div class="raw-response-header">
+          <span class="raw-response-title">Raw response</span>
+          <button mat-icon-button
+                  class="CopyToClipboardButton hoverButton"
+                  (click)="copyToClipBoard($event)"
+                  matTooltip="Copy raw response body to clipboard"
+                  color="primary">
+            <mat-icon>assignment</mat-icon>
+          </button>
+        </div>
+        <ngx-json-viewer
+            class="jsonTree"
+            [json]="error.rawObject">
+        </ngx-json-viewer>
       </div>
-      <ngx-json-viewer class="jsonTree" [json]="$safeNavigationMigration(problemDetailsError?.rawObject)"></ngx-json-viewer>
-    </div>
-  }
-
-</mat-card>
+    }
+  </mat-card>
+}
