@@ -18,9 +18,40 @@ The code was originally developed [here](https://github.com/MathiasReichardt/Hyp
 
 ## Local Development
 
+### Requirements
+
+- Node.js 24 LTS (`>=24.15.0 <25`); CI and the upgrade verification use **24.19.0**.
+- npm (the upgrade was verified with **12.0.2**).
+- Angular 22, TypeScript 6.0 and Formly 11 are installed from `package-lock.json`; a global Angular CLI is not required.
+
+Install the exact dependency versions with `npm ci`. For browser tests, install Chromium once with `npx playwright install chromium`.
+
 Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
 
 Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+
+### Build and verification
+
+```sh
+npm run build:prod
+npm run build:staging
+npm run build:dev
+npm test -- --watch=false --browsers=ChromeHeadless
+npm run test:e2e
+npm run lint
+```
+
+Unit tests require Chrome/Chromium. Playwright starts its own development server on port 4200, explicitly sets `PORT=4200`, and uses two workers to limit resource contention.
+
+Production files are written to `dist/prod/browser`. To build for GitHub Pages:
+
+```sh
+npm run build:prod -- --base-href /HypermediaUI/
+```
+
+The application and its unit tests intentionally retain Zone.js-based change detection. Existing components explicitly use `ChangeDetectionStrategy.Eager` to preserve their pre-Angular-22 behavior. Reactive Forms, NgModules and the Material M2 theme are retained.
+
+Lint is not yet a clean acceptance gate: before this upgrade it reported 186 errors. Angular ESLint 22 additionally recommends OnPush for the components intentionally kept Eager; those findings are left visible rather than disabling the rule or changing application behavior as part of this upgrade.
 
 ## Configuration
 

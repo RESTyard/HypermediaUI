@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
+import { Component, OnInit, Input, OnChanges, SimpleChanges, inject, ChangeDetectionStrategy } from '@angular/core';
 import { SirenClientObject } from '../siren-parser/siren-client-object';
 import { HypermediaLink } from '../siren-parser/hypermedia-link';
 import { HypermediaAction } from '../siren-parser/hypermedia-action';
@@ -14,6 +14,7 @@ import { entityClassesTarget, entityTitleTarget, rootEntityKey } from '../search
     selector: 'app-entity-view',
     templateUrl: './entity-view.component.html',
     styleUrls: ['./entity-view.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EntityViewComponent implements OnInit, OnChanges {

@@ -1,4 +1,4 @@
-import { Component, ViewContainerRef, inject } from '@angular/core';
+import { Component, ViewContainerRef, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ErrorDialogContainerProvider } from './error-dialog/application-root.provider';
 import { SettingsService } from './settings/services/settings.service';
 
@@ -6,6 +6,7 @@ import { SettingsService } from './settings/services/settings.service';
     selector: 'app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AppComponent {

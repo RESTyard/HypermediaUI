@@ -1,4 +1,4 @@
-import { Component, HostListener, Input, inject } from '@angular/core';
+import { Component, HostListener, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { EmbeddedNavigationService } from './embedded-navigation.service';
 
 // keys are left to elements that use them themselves, e.g. text fields, toggles and the property tree
@@ -15,6 +15,7 @@ const enterHandlingElements = 'button, a, [role="button"], mat-expansion-panel-h
   selector: 'app-page-navigation',
   templateUrl: './page-navigation.component.html',
   styleUrls: ['./page-navigation.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class PageNavigationComponent {

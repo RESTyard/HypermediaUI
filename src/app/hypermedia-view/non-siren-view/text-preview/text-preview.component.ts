@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, inject, ChangeDetectionStrategy } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import hljs from 'highlight.js/lib/core';
 import markdown from 'highlight.js/lib/languages/markdown';
@@ -19,6 +19,7 @@ hljs.registerLanguage('plaintext', plaintext);
   selector: 'app-text-preview',
   templateUrl: './text-preview.component.html',
   styleUrl: './text-preview.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class TextPreviewComponent implements OnChanges {

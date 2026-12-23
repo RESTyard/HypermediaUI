@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import {MatDialog} from '@angular/material/dialog';
 import { SettingsViewComponent } from '../settings-view/settings-view.component';
 
@@ -6,6 +6,7 @@ import { SettingsViewComponent } from '../settings-view/settings-view.component'
     selector: 'app-settings-menu',
     templateUrl: './settings-menu.component.html',
     styleUrls: ['./settings-menu.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SettingsMenuComponent {

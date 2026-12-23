@@ -1,4 +1,4 @@
-import {Component, ElementRef, HostListener, OnInit, inject, OnDestroy, viewChild} from '@angular/core';
+import {Component, ElementRef, HostListener, OnInit, inject, OnDestroy, viewChild, ChangeDetectionStrategy} from '@angular/core';
 import {HypermediaClientService} from '../hypermedia-client.service';
 import {SirenClientObject} from '../siren-parser/siren-client-object';
 import {ActivatedRoute, Router} from '@angular/router';
@@ -30,6 +30,7 @@ interface SearchOptionDefinition {
   selector: 'app-hypermedia-control',
   templateUrl: './hypermedia-control.component.html',
   styleUrls: ['./hypermedia-control.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class HypermediaControlComponent implements OnInit, OnDestroy {

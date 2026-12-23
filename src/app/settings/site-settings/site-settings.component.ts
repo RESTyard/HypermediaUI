@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, OnInit, Output, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, OnInit, Output, inject, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { MatExpansionPanel } from '@angular/material/expansion';
 import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
@@ -21,6 +21,7 @@ import { siteHostValidator } from './site-host.validator';
     selector: 'app-site-settings',
     templateUrl: './site-settings.component.html',
     styleUrls: ['./site-settings.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SiteSettingsComponent implements OnInit {

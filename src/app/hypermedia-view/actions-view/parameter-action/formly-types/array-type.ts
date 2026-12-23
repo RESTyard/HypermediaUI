@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
 
 @Component({
@@ -55,6 +55,7 @@ import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
       </mat-card>
     </div>`,
     styleUrls: ['./array-type.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ArrayTypeComponent extends FieldArrayType {

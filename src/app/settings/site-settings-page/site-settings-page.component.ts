@@ -1,4 +1,4 @@
-import { Component, inject, viewChildren } from '@angular/core';
+import { Component, inject, viewChildren, ChangeDetectionStrategy } from '@angular/core';
 import { SiteSettingsComponent } from '../site-settings/site-settings.component';
 import {FormControl} from '@angular/forms';
 import { AppSettings, SiteSetting, SiteSettings } from '../app-settings';
@@ -9,6 +9,7 @@ import { addSite, removeSite } from 'src/app/store/appsettings.actions';
     selector: 'app-site-settings-page',
     templateUrl: './site-settings-page.component.html',
     styleUrls: ['./site-settings-page.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SiteSettingsPageComponent {

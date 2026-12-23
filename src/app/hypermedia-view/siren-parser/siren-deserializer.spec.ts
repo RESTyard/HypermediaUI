@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ObservableLruCache } from '../api-access/observable-lru-cache';
 import { MediaTypes } from '../MediaTypes';
@@ -14,7 +14,7 @@ describe('SirenDeserializer action fields', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         ObservableLruCache,
         SchemaSimplifier,

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, Input, OnChanges, signal, SimpleChanges } from '@angular/core';
+import { Component, computed, effect, inject, input, Input, OnChanges, signal, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
 import { FlatTreeControl } from '@angular/cdk/tree';
 import { MatTreeFlatDataSource, MatTreeFlattener } from '@angular/material/tree';
 import { PropertyInfo, PropertyTypes } from '../siren-parser/property-info';
@@ -19,6 +19,7 @@ interface PropertyFlatNode {
   selector: 'app-property-tree',
   templateUrl: './property-tree.component.html',
   styleUrls: ['./property-tree.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class PropertyTreeComponent implements OnChanges {

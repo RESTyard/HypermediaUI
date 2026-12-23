@@ -2,11 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NonSirenViewComponent } from './non-siren-view.component';
 import { provideHypermediaClientServiceMock } from '../../test/HypermediaClientServiceMock';
 import { MatIconModule } from '@angular/material/icon';
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-image-preview',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 class MockImagePreviewComponent {
@@ -16,6 +17,7 @@ class MockImagePreviewComponent {
 @Component({
   selector: 'app-text-preview',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 class MockTextPreviewComponent {
@@ -25,6 +27,7 @@ class MockTextPreviewComponent {
 @Component({
   selector: 'app-json-preview',
   template: '',
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 class MockJsonPreviewComponent {

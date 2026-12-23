@@ -1,4 +1,4 @@
-import { Component, OnInit, Input, inject } from '@angular/core';
+import { Component, OnInit, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ProblemDetailsError } from 'src/app/error-dialog/problem-details-error';
 import {
   ActionResults,
@@ -21,6 +21,7 @@ import {actionParameterValue, createActionFormlyFields, describeInvalidControls}
     selector: 'app-parameter-action',
     templateUrl: './parameter-action.component.html',
     styleUrls: ['./parameter-action.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ParameterActionComponent implements OnInit {

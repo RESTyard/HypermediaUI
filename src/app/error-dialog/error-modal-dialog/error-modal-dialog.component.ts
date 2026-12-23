@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import {ThemePalette} from "@angular/material/core";
 import { ProblemDetailsError } from '../problem-details-error';
 
@@ -6,6 +6,7 @@ import { ProblemDetailsError } from '../problem-details-error';
     selector: 'app-error-dialog',
     templateUrl: './error-modal-dialog.component.html',
     styleUrls: ['./error-modal-dialog.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ErrorModalDialogComponent {

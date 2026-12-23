@@ -4,19 +4,32 @@ import {FormlyFieldConfig, FormlyFormBuilder, FormlyModule} from '@ngx-formly/co
 import {FormlyJsonschema} from '@ngx-formly/core/json-schema';
 import {FormlyMaterialModule} from '@ngx-formly/material';
 import {JSONSchema7} from 'json-schema';
-import {createActionFormlyFields, describeInvalidControls} from './formly-extensions';
+import {actionParameterValue, allowEmptyArrayExtension, createActionFormlyFields, describeInvalidControls} from './formly-extensions';
 import {SchemaSimplifier} from './siren-parser/schema-simplifier';
+import {ArrayTypeComponent} from './actions-view/parameter-action/formly-types/array-type';
+import {Component, inject, ChangeDetectionStrategy} from '@angular/core';
+
+@Component({template: '', changeDetection: ChangeDetectionStrategy.Eager,
+ providers: [FormlyFormBuilder]})
+class FormlyBuildHostComponent {
+  readonly builder = inject(FormlyFormBuilder);
+}
 
 describe('createActionFormlyFields', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
+      declarations: [ArrayTypeComponent],
       imports: [
+        FormlyBuildHostComponent,
         FormlyModule.forRoot({
+          extensions: [{name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension}],
           // the app's custom components are not needed to build the form controls
           types: [
             {name: 'null', extends: 'input'},
             {name: 'object', extends: 'formly-group'},
             {name: 'multischema', extends: 'formly-group'},
+            {name: 'array', component: ArrayTypeComponent},
+            {name: 'date', extends: 'input'},
           ],
         }),
         FormlyMaterialModule,
@@ -31,13 +44,13 @@ describe('createActionFormlyFields', () => {
   };
 
   // runs the schema through the same simplification as schemas fetched from the server
-  function buildForm(property: JSONSchema7, model: object = {}): {form: FormGroup, field: FormlyFieldConfig} {
+  function buildForm(property: JSONSchema7, model: object = {}): {form: FormGroup, field: FormlyFieldConfig, fields: FormlyFieldConfig[]} {
     const schema: JSONSchema7 = {type: 'object', properties: {value: property}, definitions: structuredClone(definitions)};
     new SchemaSimplifier().simplifySchema(schema);
     const fields = createActionFormlyFields(TestBed.inject(FormlyJsonschema), schema);
     const form = new FormGroup({});
-    TestBed.inject(FormlyFormBuilder).build({form, fieldGroup: fields, model, options: {}});
-    return {form, field: fields[0].fieldGroup![0]};
+    TestBed.createComponent(FormlyBuildHostComponent).componentInstance.builder.build({form, fieldGroup: fields, model, options: {}});
+    return {form, field: fields[0].fieldGroup![0], fields};
   }
 
   const optionalCases: [string, JSONSchema7][] = [
@@ -81,6 +94,56 @@ describe('createActionFormlyFields', () => {
     it(`accepts a value for a ${name}`, () => {
       expect(buildForm(property, {value}).form.valid).toBeTrue();
     });
+  });
+
+  it('serializes an unset nullable array as null rather than an empty array', () => {
+    const {form, fields} = buildForm({type: ['array', 'null'], items: {type: 'string'}});
+    expect(form.valid).toBeTrue();
+    expect(actionParameterValue(form, fields)).toEqual({value: null});
+  });
+
+  it('accepts and preserves an explicitly empty non-nullable array', () => {
+    const {form, fields} = buildForm({type: 'array', items: {type: 'string'}}, {value: []});
+    expect(form.valid).toBeTrue();
+    expect(actionParameterValue(form, fields)).toEqual({value: []});
+  });
+
+  it('rejects a non-nullable array that was never set', () => {
+    const {form} = buildForm({type: 'array', items: {type: 'string'}});
+    expect(form.get('value')?.hasError('required')).toBeTrue();
+    expect(form.valid).toBeFalse();
+  });
+
+  it('preserves null and explicitly empty arrays inside nested objects', () => {
+    const {form, fields} = buildForm({
+      type: 'object', properties: {
+        unset: {type: ['array', 'null'], items: {type: 'string'}},
+        empty: {type: 'array', items: {type: 'string'}},
+      },
+    }, {value: {empty: []}});
+    expect(form.valid).toBeTrue();
+    expect(actionParameterValue(form, fields)).toEqual({value: {unset: null, empty: []}});
+  });
+
+  it('preserves an explicitly cleared nullable number in the action payload', () => {
+    const {form, fields} = buildForm({type: ['number', 'null']}, {value: 12});
+    form.get('value')!.setValue(null);
+    expect(form.valid).toBeTrue();
+    expect(actionParameterValue(form, fields)).toEqual({value: null});
+  });
+
+  it('formats a selected date using its local calendar day', () => {
+    const {field} = buildForm({type: 'string', format: 'date'}, {value: '2026-12-09'});
+    expect(field.parsers![0](new Date(2026, 11, 9))).toBe('2026-12-09');
+  });
+
+  it('enforces numeric schema bounds while accepting zero', () => {
+    const {form} = buildForm({type: 'number', minimum: 0, maximum: 10}, {value: 0});
+    expect(form.valid).toBeTrue();
+    form.get('value')!.setValue(-1);
+    expect(form.get('value')!.hasError('min')).toBeTrue();
+    form.get('value')!.setValue(11);
+    expect(form.get('value')!.hasError('max')).toBeTrue();
   });
 });
 

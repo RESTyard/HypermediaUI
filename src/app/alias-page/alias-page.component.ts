@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { HypermediaClientService } from '../hypermedia-view/hypermedia-client.service';
 import { AppConfig } from 'src/app.config.service';
 import { ActivatedRoute } from '@angular/router';
@@ -13,6 +13,7 @@ import { redirectToHuiPage } from '../utils/redirect';
   selector: 'app-alias-page',
   imports: [HypermediaViewModule],
   templateUrl: './alias-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './alias-page.component.css'
 })
 export class AliasPageComponent implements OnInit {
