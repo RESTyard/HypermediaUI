@@ -1,4 +1,4 @@
-@if (problemDetailsError; as error) {
+@if (problemDetailsError(); as error) {
   <mat-card class="problem-details-view">
     <mat-card-header>
       <mat-card-title>{{ error.title || "Error" }}</mat-card-title>

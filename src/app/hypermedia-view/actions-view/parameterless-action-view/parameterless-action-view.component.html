@@ -2,47 +2,48 @@
   <div class="action-card-content">
     <div class="action-main-row">
       <button class="execute-button" mat-flat-button (click)="executeAction()" color="primary">
-        @if (getIconForMethod(action.method)) {
-          <mat-icon class="action-icon">{{getIconForMethod(action.method)}}</mat-icon>
+        @if (getIconForMethod(action().method)) {
+          <mat-icon class="action-icon">{{getIconForMethod(action().method)}}</mat-icon>
         } @else {
           <mat-icon class="action-icon">play_circle_outline</mat-icon>
         }
-        <span class="action-name"><app-search-highlight [text]="action.title || action.name" [target]="searchTarget" field="title"></app-search-highlight></span>
+        <span class="action-name"><app-search-highlight [text]="action().title || action().name" [target]="searchTarget()" field="title"></app-search-highlight></span>
         @for (config of getActionConfigs(); track config.actionClass) {
           <mat-icon iconPositionEnd class="action-icon action-class-icon trailing-icon" [matTooltip]="config.title">{{config.icon}}</mat-icon>
         }
       </button>
 
-      @if (executed || actionResultLocation !== null) {
+      @if (executed() || actionResultLocation() !== null) {
         <div class="result-status-container">
-          @if (executed) {
-            @switch (actionResult) {
+          @if (executed()) {
+            @switch (actionResult()) {
               @case (ActionResultsEnum.ok) {
                 <mat-icon class="result-icon success"
-                          matTooltip={{actionMessage}}>check_circle</mat-icon>
+                          matTooltip={{actionMessage()}}>check_circle</mat-icon>
               }
               @case (ActionResultsEnum.error) {
                 <mat-icon class="result-icon error hover-button" [matMenuTriggerFor]="errorPopup"
-                          matTooltip={{actionMessage}}>error</mat-icon>
+                          matTooltip={{actionMessage()}}>error</mat-icon>
               }
               @case (ActionResultsEnum.pending) {
                 <mat-progress-spinner [diameter]="24" mode="indeterminate"></mat-progress-spinner>
               }
               @case (ActionResultsEnum.undefined) {
                 <mat-icon class="result-icon undefined"
-                          matTooltip={{actionMessage}}>help_outline</mat-icon>
+                          matTooltip={{actionMessage()}}>help_outline</mat-icon>
               }
             }
           }
 
-          @if (actionResultLocation !== null) {
+          @let location = actionResultLocation();
+          @if (location !== null) {
             <a
               class="result-link-button"
               mat-flat-button
-              [href]="getBrowserUrl(actionResultLocation)"
-              (click)="$event.preventDefault(); navigateLocation(actionResultLocation)"
+              [href]="getBrowserUrl(location)"
+              (click)="$event.preventDefault(); navigateLocation(location)"
               color="accent"
-              matTooltip="Go to result: {{actionResultLocation}}">
+              matTooltip="Go to result: {{location}}">
               <mat-icon>arrow_forward</mat-icon>
               View Result
             </a>
@@ -54,8 +55,8 @@
 
   <mat-menu #errorPopup="matMenu" class="error-menu-panel">
     <div (click)="$event.stopPropagation()">
-      @if (problemDetailsError) {
-        <app-problem-details-view [problemDetailsError]="problemDetailsError"></app-problem-details-view>
+      @if (problemDetailsError(); as error) {
+        <app-problem-details-view [problemDetailsError]="error"></app-problem-details-view>
       }
     </div>
   </mat-menu>

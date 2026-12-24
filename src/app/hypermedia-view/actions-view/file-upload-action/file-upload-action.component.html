@@ -4,7 +4,7 @@
       <div class="action-header-content">
         <button class="execute-button" mat-flat-button color="primary">
           <mat-icon class="action-icon">upload_file</mat-icon>
-          <span class="action-name"><app-search-highlight [text]="action.title || action.name" [target]="searchTarget" field="title"></app-search-highlight></span>
+          <span class="action-name"><app-search-highlight [text]="action().title || action().name" [target]="searchTarget()" field="title"></app-search-highlight></span>
           @for (config of getActionConfigs(); track config.actionClass) {
             <mat-icon iconPositionEnd class="action-icon action-class-icon trailing-icon" [matTooltip]="config.title">{{config.icon}}</mat-icon>
           }
@@ -15,10 +15,10 @@
   </mat-expansion-panel-header>
 
   <ng-template matExpansionPanelContent>
-    @if (action.waheActionParameterJsonSchema) {
+    @if (action().waheActionParameterJsonSchema) {
       <form [formGroup]="form">
         <div class="form-content">
-          <formly-form [fields]="formlyFields" [form]="form" [model]="model"></formly-form>
+          <formly-form [fields]="formlyFields()" [form]="form" [model]="model()"></formly-form>
         </div>
       </form>
     }
@@ -27,19 +27,19 @@
         <input type="file"
                fileInput
                mode="replace"
-               [multiple]="action.FileUploadConfiguration.AllowMultiple"
-               [accept]="action.FileUploadConfiguration.Accept.length > 0 ? action.FileUploadConfiguration.Accept.join(',') : '*'"
-               [attr.webkitdirectory]="action.FileUploadConfiguration.AllowMultiple ? '' : null"
+               [multiple]="action().FileUploadConfiguration.AllowMultiple"
+               [accept]="action().FileUploadConfiguration.Accept.length > 0 ? action().FileUploadConfiguration.Accept.join(',') : '*'"
+               [attr.webkitdirectory]="action().FileUploadConfiguration.AllowMultiple ? '' : null"
                (selectionChange)="onSelect($event)" />
-        @if (action.FileUploadConfiguration.AllowMultiple === false) {
+        @if (action().FileUploadConfiguration.AllowMultiple === false) {
         <span class="dropzone-label">Drop a file here or click to select</span>
         }
-        @if (action.FileUploadConfiguration.AllowMultiple === true) {
+        @if (action().FileUploadConfiguration.AllowMultiple === true) {
         <span class="dropzone-label">Drop files or folder here or click to select</span>
         }
 
         <div class="file-preview-list">
-          @for (file of files; track file) {
+          @for (file of files(); track file) {
           <div class="file-preview">
             <mat-icon class="fileIcon">{{ getIconForFile(file) }}</mat-icon>
             <span class="file-name" [matTooltip]="file.name">{{ file.name }}</span>
@@ -66,35 +66,36 @@
       </span>
 
       <div class="result-container">
-        @if (executed) {
+        @if (executed()) {
           <div class="result-icon-container">
-            @switch (actionResult) {
+            @switch (actionResult()) {
               @case (ActionResultsEnum.ok) {
                 <mat-icon class="result-icon success" color="primary"
-                matTooltip={{actionMessage}}>check_circle</mat-icon>
+                matTooltip={{actionMessage()}}>check_circle</mat-icon>
               }
               @case (ActionResultsEnum.error) {
                 <mat-icon class="result-icon error hover-button" color="warn" [matMenuTriggerFor]="errorPopup"
-                matTooltip={{actionMessage}}>error</mat-icon>
+                matTooltip={{actionMessage()}}>error</mat-icon>
               }
               @case (ActionResultsEnum.pending) {
                 <mat-progress-spinner [diameter]="24" mode="indeterminate" color="primary"></mat-progress-spinner>
               }
               @case (ActionResultsEnum.undefined) {
                 <mat-icon class="result-icon undefined"
-                matTooltip={{actionMessage}}>help_outline</mat-icon>
+                matTooltip={{actionMessage()}}>help_outline</mat-icon>
               }
             }
           </div>
         }
-        @if (actionResultLocation !== null) {
+        @let location = actionResultLocation();
+        @if (location !== null) {
           <a
             class="result-link-button"
             mat-flat-button
-            [href]="getBrowserUrl(actionResultLocation)"
-            (click)="$event.preventDefault(); navigateLocation(actionResultLocation)"
+            [href]="getBrowserUrl(location)"
+            (click)="$event.preventDefault(); navigateLocation(location)"
             color="accent"
-            matTooltip="Go to result: {{actionResultLocation}}">
+            matTooltip="Go to result: {{location}}">
             <mat-icon>arrow_forward</mat-icon>
             View Result
           </a>
@@ -104,8 +105,8 @@
 
     <mat-menu #errorPopup="matMenu" class="error-menu-panel">
       <div (click)="$event.stopPropagation()">
-        @if (problemDetailsError) {
-          <app-problem-details-view [problemDetailsError]="problemDetailsError"></app-problem-details-view>
+        @if (problemDetailsError(); as error) {
+          <app-problem-details-view [problemDetailsError]="error"></app-problem-details-view>
         }
       </div>
     </mat-menu>

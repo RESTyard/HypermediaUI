@@ -42,7 +42,7 @@ describe('ParameterlessActionViewComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(ParameterlessActionViewComponent);
     component = fixture.componentInstance;
-    component.action = new HypermediaAction();
+    fixture.componentRef.setInput('action', new HypermediaAction());
     fixture.detectChanges();
   });
 

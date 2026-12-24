@@ -1,4 +1,4 @@
-import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, computed, inject } from '@angular/core';
 import { getBaseMimeType, getIconForMimeType } from '../mime-type-icon-mapping';
 import { HypermediaClientService } from '../hypermedia-client.service';
 import { TextPreviewComponent } from './text-preview/text-preview.component';
@@ -16,19 +16,22 @@ export enum PreviewType {
   selector: 'app-non-siren-view',
   templateUrl: './non-siren-view.component.html',
   styleUrl: './non-siren-view.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
 export class NonSirenViewComponent {
   private hypermediaClient = inject(HypermediaClientService);
 
-  @Input() contentType: string | undefined;
-  @Input() rawContent: any;
+  public readonly contentType = input<string>();
+  public readonly rawContent = input<unknown>();
+  public readonly previewBlob = computed(() => {
+    const content = this.rawContent();
+    return content instanceof Blob ? content : undefined;
+  });
 
-  PreviewType = PreviewType;
+  public readonly PreviewType = PreviewType;
 
-  getPreviewType(): PreviewType {
-    const type = this.contentType?.toLowerCase();
+  public readonly getPreviewType = computed((): PreviewType => {
+    const type = this.contentType()?.toLowerCase();
     if (!type) return PreviewType.None;
 
     const base = getBaseMimeType(type) ?? type;
@@ -47,22 +50,13 @@ export class NonSirenViewComponent {
     }
 
     return PreviewType.None;
-  }
+  });
 
-  getIcon(): string {
-    return getIconForMimeType(this.contentType);
-  }
+  public readonly getIcon = computed(() => getIconForMimeType(this.contentType()));
 
-  getDisplayMimeType(): string | undefined {
-    return getBaseMimeType(this.contentType!) ?? this.contentType;
-  }
+  public readonly getDisplayMimeType = computed(() => getBaseMimeType(this.contentType()) ?? this.contentType());
 
-  getContentSize(): number | undefined {
-    if (this.rawContent instanceof Blob) {
-      return this.rawContent.size;
-    }
-    return undefined;
-  }
+  public readonly getContentSize = computed(() => this.previewBlob()?.size);
 
   download() {
     const url = this.hypermediaClient.currentApiPath.newestSegment;

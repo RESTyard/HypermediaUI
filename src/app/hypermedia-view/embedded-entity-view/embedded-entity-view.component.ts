@@ -1,4 +1,4 @@
-import { Component, Input, effect, inject, viewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, computed, effect, inject, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatExpansionPanel } from '@angular/material/expansion';
 import { EmbeddedLinkEntity } from '../siren-parser/embedded-link-entity';
@@ -8,7 +8,7 @@ import { getIconForRelation } from '../icon-mapping';
 import { HypermediaClientService } from '../hypermedia-client.service';
 import { ClipboardService } from 'ngx-clipboard';
 import { Store } from '@ngrx/store';
-import { AppSettings, GeneralSettings } from 'src/app/settings/app-settings';
+import { AppSettings } from 'src/app/settings/app-settings';
 import { AppConfig } from 'src/app.config.service';
 import { selectEffectiveGeneralSettings } from 'src/app/store/selectors';
 import { EntitySearchService } from '../search/entity-search.service';
@@ -24,17 +24,17 @@ import {
     selector: 'app-embedded-entity-view',
     templateUrl: './embedded-entity-view.component.html',
     styleUrls: ['./embedded-entity-view.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class EmbeddedEntityViewComponent {
   private hypermediaClient = inject(HypermediaClientService);
   private clipboardService = inject(ClipboardService);
 
-  @Input() embeddedLinkEntities: EmbeddedLinkEntity[] = [];
-  @Input() embeddedEntities: EmbeddedEntity[] = [];
-  @Input() entityKey: string = rootEntityKey;
-  generalSettings: GeneralSettings = new GeneralSettings();
+  public readonly embeddedLinkEntities = input<EmbeddedLinkEntity[]>([]);
+  public readonly embeddedEntities = input<EmbeddedEntity[]>([]);
+  public readonly entityKey = input(rootEntityKey);
+  private readonly store = inject<Store<{ appSettings: AppSettings; appConfig: AppConfig }>>(Store);
+  public readonly generalSettings = this.store.selectSignal(selectEffectiveGeneralSettings);
 
   protected search = inject(EntitySearchService);
   protected navigation = inject(EmbeddedNavigationService);
@@ -45,27 +45,16 @@ export class EmbeddedEntityViewComponent {
   private readonly panels = viewChildren(MatExpansionPanel);
 
   constructor() {
-      const store = inject<Store<{
-    appSettings: AppSettings;
-    appConfig: AppConfig;
-}>>(Store);
-
-      store
-        .select(selectEffectiveGeneralSettings)
-        .subscribe({
-          next: generalSettings => this.generalSettings = generalSettings,
-        });
-
       this.navigation.toggleRequests
         .pipe(takeUntilDestroyed())
         .subscribe(index => {
-          if (this.isTopLevel) this.panels()[index]?.toggle();
+          if (this.isTopLevel()) this.panels()[index]?.toggle();
         });
 
       this.navigation.expandAllRequests
         .pipe(takeUntilDestroyed())
         .subscribe(expand => {
-          if (!this.isTopLevel) return;
+          if (!this.isTopLevel()) return;
           if (expand) this.expandAll();
           else this.collapseAll();
         });
@@ -73,7 +62,7 @@ export class EmbeddedEntityViewComponent {
       // Only ever opens panels: collapsing is left to the user, also when the search is cleared
       effect(() => {
         this.panels().forEach((panel, index) => {
-          if (this.search.containsHit(embeddedEntityKey(this.entityKey, index))) {
+          if (this.search.containsHit(embeddedEntityKey(this.entityKey(), index))) {
             panel.open();
           }
         });
@@ -81,13 +70,11 @@ export class EmbeddedEntityViewComponent {
     }
 
   /** Only the embedded items of the displayed entity take part in the page navigation. */
-  get isTopLevel(): boolean {
-    return this.entityKey === rootEntityKey;
-  }
+  public readonly isTopLevel = computed(() => this.entityKey() === rootEntityKey);
 
   /** Clicking into or focusing a top level item makes it the one the page navigation continues from. */
   selectForNavigation(index: number) {
-    if (this.isTopLevel) this.navigation.select(index);
+    if (this.isTopLevel()) this.navigation.select(index);
   }
 
   expandAll() {

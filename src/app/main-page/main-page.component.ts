@@ -1,5 +1,6 @@
 import { HypermediaClientService } from '../hypermedia-view/hypermedia-client.service';
-import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { AppConfig } from 'src/app.config.service';
 import { Store } from '@ngrx/store';
@@ -11,7 +12,6 @@ import { ApiPath } from '../hypermedia-view/api-path';
     selector: 'app-main-page',
     templateUrl: './main-page.component.html',
     styleUrls: ['./main-page.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MainPageComponent {
@@ -21,23 +21,23 @@ export class MainPageComponent {
     currentEntryPoint: CurrentEntryPoint;
 }>>(Store);
 
-  showSettingsIcon: boolean = true;
+  public readonly showSettingsIcon = this.store.selectSignal(state => !state.appConfig.disableDeveloperControls);
 
   // note: \ need to be escaped by using \\
   private readonly URL_REGEX = "https?:\\/\\/(www\\.)?[-a-zA-Z0-9@:%._\\+~#=]{1,256}\\.[a-zA-Z0-9()]{1,6}\\b([-a-zA-Z0-9()!@:%_\\+.~#?&\\/\\/=]*)";
 
   public urlFormControl: FormControl;
 
-  @Input() apiEntryPoint: string = "";
+  public readonly apiEntryPoint = input('');
 
   constructor() {
     const store = this.store;
 
     store
       .select(state => state.appConfig)
+      .pipe(takeUntilDestroyed())
       .subscribe({
         next: appConfig => {
-          this.showSettingsIcon = !appConfig.disableDeveloperControls;
           if (appConfig.onlyAllowConfiguredEntryPoints && appConfig.configuredEntryPoints !== undefined) {
             if (appConfig.configuredEntryPoints.length > 0) {
               const config = appConfig.configuredEntryPoints[0];

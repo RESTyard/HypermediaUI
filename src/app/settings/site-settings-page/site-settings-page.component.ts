@@ -1,7 +1,6 @@
-import { Component, inject, viewChildren, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, viewChildren } from '@angular/core';
 import { SiteSettingsComponent } from '../site-settings/site-settings.component';
-import {FormControl} from '@angular/forms';
-import { AppSettings, SiteSetting, SiteSettings } from '../app-settings';
+import { AppSettings, SiteSetting } from '../app-settings';
 import { Store } from '@ngrx/store';
 import { addSite, removeSite } from 'src/app/store/appsettings.actions';
 
@@ -9,7 +8,6 @@ import { addSite, removeSite } from 'src/app/store/appsettings.actions';
     selector: 'app-site-settings-page',
     templateUrl: './site-settings-page.component.html',
     styleUrls: ['./site-settings-page.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SiteSettingsPageComponent {
@@ -18,31 +16,17 @@ export class SiteSettingsPageComponent {
 }>>(Store);
 
 
-  siteFormControls: FormControl[] = [];
-  siteSettings: SiteSettings = new SiteSettings();
+  public readonly siteSettings = this.store.selectSignal(state => state.appSettings.siteSettings);
   /**
    * Every edit replaces the site's immutable record, so the sites are tracked by an id that survives edits.
    * Otherwise each edit recreates the site's panel, which collapses it and drops the focus.
    * Sorting by id keeps a renamed site in place.
    */
-  sites: { id: number, setting: SiteSetting }[] = [];
-  siteUrls: string[] = [];
+  public readonly sites = computed(() => this.updateSites());
+  public readonly siteUrls = computed(() => this.sites().map(site => site.setting.siteUrl));
   private siteComponents = viewChildren(SiteSettingsComponent);
   private siteIds = new Map<string, number>();
   private nextSiteId = 0;
-
-  constructor() {
-    const store = this.store;
-
-    store
-      .select(state => state.appSettings.siteSettings)
-      .subscribe({
-        next: siteSettings => {
-          this.siteSettings = siteSettings;
-          this.updateSites();
-        }
-      })
-   }
 
   // sites are keyed by host, so there can be only one new site without a host; it is opened for entering the host
   addSite(): void {
@@ -54,7 +38,7 @@ export class SiteSettingsPageComponent {
   }
 
   private findNewSite(): SiteSettingsComponent | undefined {
-    return this.siteComponents().find(c => !c.isGlobal && c.siteSetting?.siteUrl === "");
+    return this.siteComponents().find(c => !c.isGlobal() && c.siteSetting()?.siteUrl === "");
   }
 
   removeSite(siteUrl: string): void {
@@ -69,14 +53,13 @@ export class SiteSettingsPageComponent {
     this.siteIds.set(change.newSiteUrl, id);
   }
 
-  private updateSites() {
-    const settings = Array.from(this.siteSettings.siteSpecificSettings.values());
-    this.siteUrls = settings.map(s => s.siteUrl);
-    const urls = new Set(this.siteUrls);
+  private updateSites(): { id: number, setting: SiteSetting }[] {
+    const settings = Array.from(this.siteSettings().siteSpecificSettings.values());
+    const urls = new Set(settings.map(s => s.siteUrl));
     for (const url of Array.from(this.siteIds.keys())) {
       if (!urls.has(url)) this.siteIds.delete(url);
     }
-    this.sites = settings
+    return settings
       .map(setting => ({ id: this.siteId(setting.siteUrl), setting }))
       .sort((a, b) => a.id - b.id);
   }

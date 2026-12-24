@@ -1,4 +1,4 @@
-import {Component, ChangeDetectionStrategy} from '@angular/core';
+import {Component} from '@angular/core';
 import {FieldType} from '@ngx-formly/core';
 
 @Component({
@@ -20,7 +20,6 @@ import {FieldType} from '@ngx-formly/core';
         <formly-field [field]="f"></formly-field>
       }
     </div>`,
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ObjectTypeComponent extends FieldType {

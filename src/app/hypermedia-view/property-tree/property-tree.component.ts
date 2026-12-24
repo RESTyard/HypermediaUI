@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, Input, OnChanges, signal, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FlatTreeControl } from '@angular/cdk/tree';
 import { MatTreeFlatDataSource, MatTreeFlattener } from '@angular/material/tree';
 import { PropertyInfo, PropertyTypes } from '../siren-parser/property-info';
@@ -19,18 +19,17 @@ interface PropertyFlatNode {
   selector: 'app-property-tree',
   templateUrl: './property-tree.component.html',
   styleUrls: ['./property-tree.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class PropertyTreeComponent implements OnChanges {
+export class PropertyTreeComponent {
   protected search = inject(EntitySearchService);
 
-  @Input() propertyContainer: PropertyInfo[] = [];
-  @Input() showHeader: boolean = true;
+  public readonly propertyContainer = input<PropertyInfo[]>([]);
+  public readonly showHeader = input(true);
   readonly entityKey = input(rootEntityKey);
   public propertyTypes = PropertyTypes;
 
-  public hasExpandableItems: boolean = false;
+  public readonly hasExpandableItems = computed(() => this.checkForExpandable(this.propertyContainer()));
 
   // the flattener only passes the node and its level, so the property path is tracked here
   private propertyPaths = new WeakMap<PropertyInfo, string[]>();
@@ -54,6 +53,15 @@ export class PropertyTreeComponent implements OnChanges {
   });
 
   constructor() {
+    effect(() => {
+      const properties = this.propertyContainer();
+      this.entityKey();
+      untracked(() => {
+        this.propertyPaths = new WeakMap<PropertyInfo, string[]>();
+        this.dataSource.data = properties;
+        this.nodes.set(this.treeControl.dataNodes);
+      });
+    });
     effect(() => this.ancestorMatches().forEach(node => this.treeControl.expand(node)));
   }
 
@@ -113,14 +121,6 @@ export class PropertyTreeComponent implements OnChanges {
   );
 
   dataSource = new MatTreeFlatDataSource(this.treeControl, this.treeFlattener);
-
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['propertyContainer'] && this.propertyContainer) {
-      this.dataSource.data = this.propertyContainer;
-      this.nodes.set(this.treeControl.dataNodes);
-      this.hasExpandableItems = this.checkForExpandable(this.propertyContainer);
-    }
-  }
 
   private checkForExpandable(nodes: PropertyInfo[]): boolean {
     if (!nodes) return false;

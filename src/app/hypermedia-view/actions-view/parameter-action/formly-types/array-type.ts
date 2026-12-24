@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component } from '@angular/core';
 import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
 
 @Component({
@@ -45,7 +45,7 @@ import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
             </div>
             @if (field.props['removable'] !== false) {
               <div>
-                <button mat-icon-button class="delete-button" (click)="remove(i)">
+                <button type="button" mat-icon-button class="delete-button" (click)="remove(i)">
                   <mat-icon class="material-icons-outlined">delete</mat-icon>
                 </button>
               </div>
@@ -55,7 +55,6 @@ import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
       </mat-card>
     </div>`,
     styleUrls: ['./array-type.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ArrayTypeComponent extends FieldArrayType {

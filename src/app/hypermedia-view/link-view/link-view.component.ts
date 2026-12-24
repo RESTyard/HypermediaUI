@@ -1,5 +1,5 @@
 import { HypermediaClientService } from '../hypermedia-client.service';
-import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, inject } from '@angular/core';
 import { HypermediaLink } from '../siren-parser/hypermedia-link';
 import { getDisplayTextForRelation } from '../display-text-mapping';
 import { getIconForRelation } from '../icon-mapping';
@@ -8,7 +8,7 @@ import { ClipboardService } from 'ngx-clipboard';
 import {MediaTypes} from "../MediaTypes";
 import { ApiPath } from '../api-path';
 import {Store} from "@ngrx/store";
-import {AppSettings, GeneralSettings} from "../../settings/app-settings";
+import {AppSettings} from "../../settings/app-settings";
 import {AppConfig} from "../../../app.config.service";
 import {selectEffectiveGeneralSettings} from "../../store/selectors";
 import {linkTarget, rootEntityKey} from "../search/entity-search";
@@ -18,7 +18,6 @@ import {EntitySearchService} from "../search/entity-search.service";
     selector: 'app-link-view',
     templateUrl: './link-view.component.html',
     styleUrls: ['./link-view.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LinkViewComponent {
@@ -31,23 +30,13 @@ export class LinkViewComponent {
 
   protected search = inject(EntitySearchService);
 
-  @Input() links: HypermediaLink[] = [];
-  @Input() entityKey: string = rootEntityKey;
+  public readonly links = input<HypermediaLink[]>([]);
+  public readonly entityKey = input(rootEntityKey);
   protected readonly linkTarget = linkTarget;
   protected readonly getIconForMimeType = getIconForMimeType;
   protected readonly MediaTypes = MediaTypes;
 
-  generalSettings: GeneralSettings = new GeneralSettings();
-
-  constructor() {
-    this.store
-      .select(selectEffectiveGeneralSettings)
-      .subscribe({
-        next: generalSettings => {
-          this.generalSettings = generalSettings;
-        },
-      });
-  }
+  public readonly generalSettings = this.store.selectSignal(selectEffectiveGeneralSettings);
 
   getBrowserUrl(hypermediaLink: HypermediaLink) {
     const apiPath = this.hypermediaClient.currentApiPath;

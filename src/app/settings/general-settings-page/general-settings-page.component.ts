@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
-import { FormBuilder, FormControl, Validators } from '@angular/forms';
+import { ChangeDetectorRef, Component, DestroyRef, effect, inject, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, Validators } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { AppSettings, GeneralSettings } from '../app-settings';
+import { AppSettings } from '../app-settings';
 import { Store } from '@ngrx/store';
 import { updateGeneralAppSettings } from 'src/app/store/appsettings.actions';
 import { SettingsService } from '../services/settings.service';
@@ -11,101 +12,63 @@ import { AppConfig } from 'src/app.config.service';
     selector: 'app-general-settings-page',
     templateUrl: './general-settings-page.component.html',
     styleUrls: ['./general-settings-page.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class GeneralSettingsPageComponent implements OnInit {
-  private settingsService = inject(SettingsService);
-  private store = inject<Store<{
-    appSettings: AppSettings;
-    appConfig: AppConfig;
-}>>(Store);
-  private snackBar = inject(MatSnackBar);
-  private formBuilder = inject(FormBuilder);
+export class GeneralSettingsPageComponent {
+  private readonly settingsService = inject(SettingsService);
+  private readonly store = inject<Store<{ appSettings: AppSettings; appConfig: AppConfig }>>(Store);
+  private readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
+  public readonly generalSettings = this.store.selectSignal(state => state.appSettings.generalSettings);
+  public readonly disableDeveloperControls = this.store.selectSignal(state => state.appConfig.disableDeveloperControls);
+  public readonly showRawTab = new FormControl(false, { nonNullable: true });
+  public readonly showClasses = new FormControl(false, { nonNullable: true });
+  public readonly showEmptyEntities = new FormControl(false, { nonNullable: true });
+  public readonly showEmptyProperties = new FormControl(false, { nonNullable: true });
+  public readonly showNullProperties = new FormControl(false, { nonNullable: true });
+  public readonly showEmptyLinks = new FormControl(false, { nonNullable: true });
+  public readonly showEmptyActions = new FormControl(false, { nonNullable: true });
+  public readonly autoFollowActionLocationOnSuccess = new FormControl(false, { nonNullable: true });
+  public readonly useEmbeddingPropertyForActionParameters = new FormControl(false, { nonNullable: true });
+  public readonly showHostInformation = new FormControl(false, { nonNullable: true });
+  public readonly showPropertyTreeControls = new FormControl(false, { nonNullable: true });
+  public readonly showSearch = new FormControl(false, { nonNullable: true });
+  public readonly actionExecutionTimeoutMs = new FormControl(0, { validators: Validators.required, nonNullable: true });
 
-  generalSettings: GeneralSettings = new GeneralSettings();
-  checked = false;
-  showRawTab: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  disableDeveloperControls: boolean = false;
-  showClasses: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  showEmptyEntities: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  showEmptyProperties: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  showNullProperties: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  showEmptyLinks: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  showEmptyActions: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  autoFollowActionLocationOnSuccess: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  useEmbeddingPropertyForActionParameters: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  showHostInformation: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  showPropertyTreeControls: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  showSearch: FormControl<boolean> = new FormControl<boolean>(false, { nonNullable: true });
-  actionExecutionTimeoutMs: FormControl<number> = new FormControl<number>(0, { validators: Validators.required, nonNullable: true });
+  private readonly booleanSettingKeys = [
+    'showRawTab', 'showClasses', 'showEmptyEntities', 'showEmptyProperties', 'showNullProperties',
+    'showEmptyLinks', 'showEmptyActions', 'autoFollowActionLocationOnSuccess',
+    'useEmbeddingPropertyForActionParameters', 'showHostInformation', 'showPropertyTreeControls', 'showSearch'
+  ] as const;
 
   constructor() {
-      const store = this.store;
-
-      store
-        .select(state => state.appSettings.generalSettings)
-        .subscribe({
-          next: generalSettings => this.generalSettings = generalSettings,
-        });
-      store
-        .select(state => state.appConfig.disableDeveloperControls)
-        .subscribe({
-          next: d => this.disableDeveloperControls = d,
-        });
-   }
-
-  ngOnInit(): void {
-    this.showRawTab.setValue(this.generalSettings.showRawTab);
-    this.showRawTab.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showRawTab", v)})));
-
-    this.showClasses.setValue(this.generalSettings.showClasses);
-    this.showClasses.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showClasses", v)})));
-
-    this.showEmptyEntities.setValue(this.generalSettings.showEmptyEntities);
-    this.showEmptyEntities.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showEmptyEntities", v)})));
-
-    this.showEmptyProperties.setValue(this.generalSettings.showEmptyProperties);
-    this.showEmptyProperties.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showEmptyProperties", v)})));
-
-    this.showNullProperties.setValue(this.generalSettings.showNullProperties);
-    this.showNullProperties.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showNullProperties", v)})));
-
-    this.showEmptyLinks.setValue(this.generalSettings.showEmptyLinks);
-    this.showEmptyLinks.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showEmptyLinks", v)})));
-
-    this.showEmptyActions.setValue(this.generalSettings.showEmptyActions);
-    this.showEmptyActions.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showEmptyActions", v)})));
-
-    this.autoFollowActionLocationOnSuccess.setValue(this.generalSettings.autoFollowActionLocationOnSuccess);
-    this.autoFollowActionLocationOnSuccess.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("autoFollowActionLocationOnSuccess", v)})));
-
-    this.useEmbeddingPropertyForActionParameters.setValue(this.generalSettings.useEmbeddingPropertyForActionParameters);
-    this.useEmbeddingPropertyForActionParameters.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("useEmbeddingPropertyForActionParameters", v)})));
-
-    this.showHostInformation.setValue(this.generalSettings.showHostInformation);
-    this.showHostInformation.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showHostInformation", v)})));
-
-    this.showPropertyTreeControls.setValue(this.generalSettings.showPropertyTreeControls);
-    this.showPropertyTreeControls.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showPropertyTreeControls", v)})));
-
-    this.showSearch.setValue(this.generalSettings.showSearch);
-    this.showSearch.valueChanges.subscribe(v => this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("showSearch", v)})));
-
-    this.actionExecutionTimeoutMs.setValue(this.generalSettings.actionExecutionTimeoutMs);
-    this.actionExecutionTimeoutMs.valueChanges.subscribe(v => {
-      const value = v == null ? 60000 : v;
-      this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings.set("actionExecutionTimeoutMs", value)}));
+    for (const key of this.booleanSettingKeys) {
+      this[key].setValue(this.generalSettings()[key], { emitEvent: false });
+      this[key].valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(value => {
+        this.store.dispatch(updateGeneralAppSettings({ newGeneralSettings: this.generalSettings().set(key, value) }));
+      });
+    }
+    this.actionExecutionTimeoutMs.setValue(this.generalSettings().actionExecutionTimeoutMs, { emitEvent: false });
+    this.actionExecutionTimeoutMs.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(value => {
+      this.store.dispatch(updateGeneralAppSettings({
+        newGeneralSettings: this.generalSettings().set('actionExecutionTimeoutMs', value ?? 60000)
+      }));
+    });
+    effect(() => {
+      const settings = this.generalSettings();
+      untracked(() => {
+        for (const key of this.booleanSettingKeys) this[key].setValue(settings[key], { emitEvent: false });
+        this.actionExecutionTimeoutMs.setValue(settings.actionExecutionTimeoutMs, { emitEvent: false });
+        // Reactive Forms retain their mutable control API; synchronize the host's bindings too.
+        this.changeDetector.markForCheck();
+      });
     });
   }
 
   saveSites(): void {
     this.settingsService.SaveCurrentSettings();
-    this.snackBar.open("Settings saved.");
+    this.snackBar.open('Settings saved.');
   }
-
-
-
-
 }

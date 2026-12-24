@@ -1,81 +1,54 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideZonelessChangeDetection } from '@angular/core';
 import { ImagePreviewComponent } from './image-preview.component';
-import { DomSanitizer } from '@angular/platform-browser';
 
 describe('ImagePreviewComponent', () => {
-  let component: ImagePreviewComponent;
   let fixture: ComponentFixture<ImagePreviewComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ImagePreviewComponent],
-      providers: [
-        {
-          provide: DomSanitizer,
-          useValue: {
-            bypassSecurityTrustUrl: (url: string) => `safe-${url}`
-          }
-        }
-      ]
-    })
-    .compileComponents();
-
+      providers: [provideZonelessChangeDetection()]
+    }).compileComponents();
     fixture = TestBed.createComponent(ImagePreviewComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('does not render an image without a Blob', () => {
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
   });
 
-  it('should create object URL when blob is provided', () => {
-    const blob = new Blob([''], { type: 'image/png' });
-    const createSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:url');
-
-    component.blob = blob;
-    component.ngOnChanges({
-      blob: {
-        currentValue: blob,
-        previousValue: undefined,
-        firstChange: true,
-        isFirstChange: () => true
-      }
-    });
-
+  it('renders the generated object URL when a Blob input arrives', async () => {
+    const blob = new Blob(['image'], { type: 'image/png' });
+    const createSpy = spyOn(URL, 'createObjectURL').and.returnValue('blob:test-image');
+    fixture.componentRef.setInput('blob', blob);
+    await fixture.whenStable();
     expect(createSpy).toHaveBeenCalledWith(blob);
-    expect(component.imageUrl).toBe('blob:url');
-    expect(component.safeImageUrl).toBe('safe-blob:url');
+    expect(fixture.nativeElement.querySelector('img').getAttribute('src')).toBe('blob:test-image');
   });
 
-  it('should revoke object URL on destroy', () => {
+  it('revokes the active object URL when destroyed', async () => {
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:test-image');
     const revokeSpy = spyOn(URL, 'revokeObjectURL');
-    component.imageUrl = 'blob:url';
-
-    component.ngOnDestroy();
-
-    expect(revokeSpy).toHaveBeenCalledWith('blob:url');
-    expect(component.imageUrl).toBeUndefined();
-    expect(component.safeImageUrl).toBeUndefined();
+    fixture.componentRef.setInput('blob', new Blob(['image']));
+    await fixture.whenStable();
+    fixture.destroy();
+    expect(revokeSpy).toHaveBeenCalledOnceWith('blob:test-image');
   });
 
-  it('should revoke previous object URL when blob changes', () => {
+  it('revokes replaced URLs and clears the preview when the input is removed', async () => {
+    spyOn(URL, 'createObjectURL').and.returnValues('blob:first', 'blob:second');
     const revokeSpy = spyOn(URL, 'revokeObjectURL');
-    spyOn(URL, 'createObjectURL').and.returnValue('blob:new');
-    component.imageUrl = 'blob:old';
-
-    const blob = new Blob([''], { type: 'image/png' });
-    component.blob = blob;
-    component.ngOnChanges({
-      blob: {
-        currentValue: blob,
-        previousValue: 'something',
-        firstChange: false,
-        isFirstChange: () => false
-      }
-    });
-
-    expect(revokeSpy).toHaveBeenCalledWith('blob:old');
-    expect(component.imageUrl).toBe('blob:new');
+    fixture.componentRef.setInput('blob', new Blob(['first']));
+    await fixture.whenStable();
+    fixture.componentRef.setInput('blob', new Blob(['second']));
+    await fixture.whenStable();
+    expect(revokeSpy).toHaveBeenCalledWith('blob:first');
+    expect(fixture.nativeElement.querySelector('img').getAttribute('src')).toBe('blob:second');
+    fixture.componentRef.setInput('blob', undefined);
+    await fixture.whenStable();
+    expect(revokeSpy).toHaveBeenCalledWith('blob:second');
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
   });
 });

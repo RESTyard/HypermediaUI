@@ -103,7 +103,7 @@ describe('LinkViewComponent', () => {
       const downloadSpy = spyOn(hypermediaClientService, 'DownloadAsFile');
 
       const link = { relations: ['self'], url: 'http://example.com/file', type: 'application/pdf' } as HypermediaLink;
-      component.links = [link];
+      fixture.componentRef.setInput('links', [link]);
       fixture.detectChanges();
 
       // Act: directly invoke the component method used by the click handler

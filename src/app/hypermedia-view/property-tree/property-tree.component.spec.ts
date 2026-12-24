@@ -10,14 +10,17 @@ describe('PropertyTreeComponent', () => {
   ];
 
   function createComponent() {
+    TestBed.configureTestingModule({ declarations: [PropertyTreeComponent] });
+    TestBed.overrideComponent(PropertyTreeComponent, { set: { template: '' } });
     const search = TestBed.inject(EntitySearchService);
     const entity = new SirenClientObject();
     entity.properties = properties;
     search.setEntity(entity);
 
-    const component = TestBed.runInInjectionContext(() => new PropertyTreeComponent());
-    component.propertyContainer = properties;
-    component.ngOnChanges({ propertyContainer: {} as any });
+    const fixture = TestBed.createComponent(PropertyTreeComponent);
+    const component = fixture.componentInstance;
+    fixture.componentRef.setInput('propertyContainer', properties);
+    fixture.detectChanges();
     return { component, search };
   }
 

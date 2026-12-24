@@ -7,9 +7,9 @@ import {JSONSchema7} from 'json-schema';
 import {actionParameterValue, allowEmptyArrayExtension, createActionFormlyFields, describeInvalidControls} from './formly-extensions';
 import {SchemaSimplifier} from './siren-parser/schema-simplifier';
 import {ArrayTypeComponent} from './actions-view/parameter-action/formly-types/array-type';
-import {Component, inject, ChangeDetectionStrategy} from '@angular/core';
+import {Component, inject} from '@angular/core';
 
-@Component({template: '', changeDetection: ChangeDetectionStrategy.Eager,
+@Component({template: '',
  providers: [FormlyFormBuilder]})
 class FormlyBuildHostComponent {
   readonly builder = inject(FormlyFormBuilder);

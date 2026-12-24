@@ -1,12 +1,14 @@
-import {Component, OnInit, ViewEncapsulation, ChangeDetectionStrategy} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, signal, ViewEncapsulation} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import { FormlyFieldCheckbox } from '@ngx-formly/material/checkbox';
 import { FormlyFieldConfig } from '@ngx-formly/core';
+import { MAT_CHECKBOX_DEFAULT_OPTIONS } from '@angular/material/checkbox';
 
 @Component({
     selector: 'boolean-type',
     template: `
     <mat-checkbox
-      [indeterminate]="state === 0"
+      [indeterminate]="state() === 0"
       [formControl]="formControl"
       [formlyAttributes]="field"
       (click)="click($event)"
@@ -28,11 +30,14 @@ import { FormlyFieldConfig } from '@ngx-formly/core';
       }
     `,
     encapsulation: ViewEncapsulation.None,
-    changeDetection: ChangeDetectionStrategy.Eager,
+    // The custom two/three-state cycle owns the value; avoid Material toggling it before click().
+    providers: [{ provide: MAT_CHECKBOX_DEFAULT_OPTIONS, useValue: { clickAction: 'noop' } }],
     standalone: false
 })
 export class BooleanTypeComponent extends FormlyFieldCheckbox implements OnInit {
-  state: number = -1;
+  private readonly stateValue = signal(-1);
+  public readonly state = this.stateValue.asReadonly();
+  private readonly destroyRef = inject(DestroyRef);
   isNullable: boolean = false;
 
   prePopulate(field: FormlyFieldConfig) {
@@ -44,8 +49,13 @@ export class BooleanTypeComponent extends FormlyFieldCheckbox implements OnInit 
 
   ngOnInit() {
     this.isNullable = this.allowsNull(this.field);
-    this.state = this.formControl.value === true ? 1
-      : this.isNullable && this.formControl.value == null ? 0 : -1;
+    this.updateState(this.formControl.value);
+    this.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(value => this.updateState(value));
+  }
+
+  private updateState(value: unknown) {
+    this.stateValue.set(value === true ? 1 : this.isNullable && value == null ? 0 : -1);
   }
 
   private allowsNull(field: FormlyFieldConfig): boolean {
@@ -55,22 +65,21 @@ export class BooleanTypeComponent extends FormlyFieldCheckbox implements OnInit 
   }
 
   click(_event: PointerEvent) {
+    this.formControl.markAsDirty();
     if (!this.isNullable) {
+      this.formControl.setValue(!this.formControl.value);
       return;
     }
-    switch (this.state) {
+    switch (this.state()) {
       case -1: {
-        this.state = 0;
         this.formControl.setValue(null);
         break;
       }
       case 0: {
-        this.state = 1;
         this.formControl.setValue(true);
         break;
       }
       case 1: {
-        this.state = -1;
         this.formControl.setValue(false);
         break;
       }

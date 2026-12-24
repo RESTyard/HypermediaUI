@@ -44,7 +44,7 @@ describe('ParameterActionComponent', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(ParameterActionComponent);
     component = fixture.componentInstance;
-    component.action = new HypermediaAction();
+    fixture.componentRef.setInput('action', new HypermediaAction());
     fixture.detectChanges();
   });
 

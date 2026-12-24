@@ -1,4 +1,5 @@
-import { Component, ElementRef, EventEmitter, Input, OnInit, Output, inject, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, input, OnInit, output, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatExpansionPanel } from '@angular/material/expansion';
 import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
@@ -14,14 +15,12 @@ import {
   updateHeader,
   updateSiteUrl,
 } from 'src/app/store/appsettings.actions';
-import {Unit} from "../../utils/unit";
 import { siteHostValidator } from './site-host.validator';
 
 @Component({
     selector: 'app-site-settings',
     templateUrl: './site-settings.component.html',
     styleUrls: ['./site-settings.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SiteSettingsComponent implements OnInit {
@@ -30,18 +29,23 @@ export class SiteSettingsComponent implements OnInit {
     appSettings: AppSettings;
 }>>(Store);
 
-  @Input() siteSetting: SiteSetting | undefined = new SiteSetting();
-  @Input() urlEditable: boolean = true;
-  @Input() canBeDeleted: boolean = true;
-  @Input() headline: string = "";
-  @Input() isGlobal: boolean = false;
+  public readonly siteSetting = input<SiteSetting | undefined>(new SiteSetting());
+  private readonly defaultSiteSetting = new SiteSetting();
+  private readonly currentSiteSetting = computed(() => this.siteSetting() ?? this.defaultSiteSetting);
+  public readonly urlEditable = input(true);
+  public readonly canBeDeleted = input(true);
+  public readonly headline = input('');
+  public readonly isGlobal = input(false);
   /** Hosts of all site specific settings, to reject duplicates. */
-  @Input() siteUrls: string[] = [];
+  public readonly siteUrls = input<string[]>([]);
 
-  @Output() deleteRequested: EventEmitter<Unit> = new EventEmitter<Unit>();
-  @Output() siteUrlChanging = new EventEmitter<{ previousSiteUrl: string, newSiteUrl: string }>();
+  public readonly deleteRequested = output<void>();
+  public readonly siteUrlChanging = output<{ previousSiteUrl: string, newSiteUrl: string }>();
   public urlFormControl: FormControl = new FormControl();
-  headerFormGroups: FormGroup[] = [];
+  private readonly headerFormGroupsState = signal<FormGroup[]>([]);
+  public readonly headerFormGroups = this.headerFormGroupsState.asReadonly();
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private panel = viewChild.required(MatExpansionPanel);
   private hostInput = viewChild<ElementRef<HTMLInputElement>>('hostInput');
   /** Shows host errors while typing, not only after leaving the field. */
@@ -50,23 +54,22 @@ export class SiteSettingsComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    if (!this.siteSetting) {
-      this.siteSetting = new SiteSetting();
-    }
-
-    this.urlFormControl = new FormControl(this.siteSetting!.siteUrl, {
-      validators: siteHostValidator(() => this.siteUrls.filter(url => url !== this.siteSetting!.siteUrl)),
+    const siteSetting = this.currentSiteSetting();
+    this.urlFormControl = new FormControl(siteSetting.siteUrl, {
+      validators: siteHostValidator(() => this.siteUrls().filter(url => url !== this.currentSiteSetting().siteUrl)),
     });
     // show problems of stored hosts right away, except for a site that was just added
-    if (this.siteSetting.siteUrl !== "" && this.urlFormControl.invalid) {
+    if (siteSetting.siteUrl !== "" && this.urlFormControl.invalid) {
       this.urlFormControl.markAsTouched();
     }
 
 
-    const headers = this.siteSetting.headers;
-    this.headerFormGroups = Array
+    const headers = siteSetting.headers;
+    this.headerFormGroupsState.set(Array
       .from(headers.entries())
-      .map(([key, header]) => this.AddHeaderFormControl(key, header));
+      .map(([key, header]) => this.AddHeaderFormControl(key, header)));
+    this.urlFormControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.changeDetector.markForCheck());
   }
 
   private AddHeaderFormControl(initialKey: string, header: HeaderSetting): FormGroup {
@@ -74,7 +77,7 @@ export class SiteSettingsComponent implements OnInit {
     let value = header.value;
     let hidden = header.hidden;
     const keyControl = new FormControl(key, {updateOn: 'blur'});
-    keyControl.valueChanges.subscribe(v => {
+    keyControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v => {
       v = (v ?? "").trim();
       if (key === "") {
         this.store.dispatch(addHeader({ target: this.headerTarget, key: v, value: value, hidden: hidden }));
@@ -85,7 +88,7 @@ export class SiteSettingsComponent implements OnInit {
     });
 
     const valueControl = new FormControl(value, {updateOn: 'blur'});
-    valueControl.valueChanges.subscribe(v => {
+    valueControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v => {
       v = (v ?? "").trim();
       if (key !== "") {
         this.store.dispatch(updateHeader({ target: this.headerTarget, previousKey: key, newKey: key, newValue: v }));
@@ -94,7 +97,7 @@ export class SiteSettingsComponent implements OnInit {
     });
 
     const hiddenControl = new FormControl(hidden);
-    hiddenControl.valueChanges.subscribe(v => {
+    hiddenControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v => {
       hidden = !!v;
       if (key !== "") {
         this.store.dispatch(setHeaderHidden({ target: this.headerTarget, key, hidden }));
@@ -106,6 +109,8 @@ export class SiteSettingsComponent implements OnInit {
       value: valueControl,
       hidden: hiddenControl,
     });
+    result.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.changeDetector.markForCheck());
     return result;
   }
 
@@ -119,13 +124,14 @@ export class SiteSettingsComponent implements OnInit {
   commitHost() {
     if (this.urlFormControl.invalid) return;
     const host = (this.urlFormControl.value as string).trim();
-    if (host === this.siteSetting!.siteUrl) return;
-    this.siteUrlChanging.emit({ previousSiteUrl: this.siteSetting!.siteUrl, newSiteUrl: host });
-    this.store.dispatch(updateSiteUrl({ previousSiteUrl: this.siteSetting!.siteUrl, newSiteUrl: host }));
+    const previousSiteUrl = this.currentSiteSetting().siteUrl;
+    if (host === previousSiteUrl) return;
+    this.siteUrlChanging.emit({ previousSiteUrl, newSiteUrl: host });
+    this.store.dispatch(updateSiteUrl({ previousSiteUrl, newSiteUrl: host }));
   }
 
   private get headerTarget(): HeaderTarget {
-    return this.isGlobal ? globalHeaderTarget : siteHeaderTarget(this.siteSetting!.siteUrl);
+    return this.isGlobal() ? globalHeaderTarget : siteHeaderTarget(this.currentSiteSetting().siteUrl);
   }
 
   toggleHidden(headerFormGroup: FormGroup) {
@@ -134,16 +140,16 @@ export class SiteSettingsComponent implements OnInit {
   }
 
   addHeader() {
-    this.headerFormGroups.push(this.AddHeaderFormControl("", new HeaderSetting()));
+    this.headerFormGroupsState.update(groups => [...groups, this.AddHeaderFormControl('', new HeaderSetting())]);
   }
 
   // the panel outlives store updates, so the row is removed here; renamed keys move in the store's map, so look up by key
   removeHeader(index: number) {
-    const key = ((this.headerFormGroups[index]?.value.key as string | null) ?? "").trim();
-    if (key !== "" && this.siteSetting!.headers.has(key)) {
+    const key = ((this.headerFormGroups()[index]?.value.key as string | null) ?? "").trim();
+    if (key !== "" && this.currentSiteSetting().headers.has(key)) {
       this.store.dispatch(removeHeader({ target: this.headerTarget, key }));
     }
-    this.headerFormGroups.splice(index, 1);
+    this.headerFormGroupsState.update(groups => groups.filter((_, row) => row !== index));
   }
 
   removeSite() {

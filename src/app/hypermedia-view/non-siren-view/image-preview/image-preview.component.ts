@@ -1,17 +1,16 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, effect, signal, inject } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-image-preview',
   templateUrl: './image-preview.component.html',
   styleUrl: './image-preview.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class ImagePreviewComponent implements OnChanges, OnDestroy {
+export class ImagePreviewComponent {
   private sanitizer = inject(DomSanitizer);
 
-  @Input() blob: Blob | undefined;
+  public readonly blob = input<Blob>();
 
   public static readonly supportedMimeTypes = new Set([
     'image/jpeg',
@@ -23,33 +22,21 @@ export class ImagePreviewComponent implements OnChanges, OnDestroy {
     'image/x-icon'
   ]);
 
-  imageUrl: string | undefined;
-  safeImageUrl: SafeUrl | undefined;
+  private readonly imageUrlState = signal<string | undefined>(undefined);
+  public readonly imageUrl = this.imageUrlState.asReadonly();
+  private readonly safeImageUrlState = signal<SafeUrl | undefined>(undefined);
+  public readonly safeImageUrl = this.safeImageUrlState.asReadonly();
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['blob']) {
-      this.updateImagePreview();
-    }
-  }
-
-  ngOnDestroy(): void {
-    this.revokeImageUrl();
-  }
-
-  private updateImagePreview() {
-    this.revokeImageUrl();
-
-    if (this.blob instanceof Blob) {
-      this.imageUrl = URL.createObjectURL(this.blob);
-      this.safeImageUrl = this.sanitizer.bypassSecurityTrustUrl(this.imageUrl);
-    }
-  }
-
-  private revokeImageUrl() {
-    if (this.imageUrl) {
-      URL.revokeObjectURL(this.imageUrl);
-      this.imageUrl = undefined;
-      this.safeImageUrl = undefined;
-    }
+  constructor() {
+    effect(onCleanup => {
+      const blob = this.blob();
+      this.imageUrlState.set(undefined);
+      this.safeImageUrlState.set(undefined);
+      if (!(blob instanceof Blob)) return;
+      const url = URL.createObjectURL(blob);
+      this.imageUrlState.set(url);
+      this.safeImageUrlState.set(this.sanitizer.bypassSecurityTrustUrl(url));
+      onCleanup(() => URL.revokeObjectURL(url));
+    });
   }
 }

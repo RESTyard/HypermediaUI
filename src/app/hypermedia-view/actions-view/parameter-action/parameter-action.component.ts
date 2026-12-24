@@ -1,11 +1,11 @@
-import { Component, OnInit, Input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, effect, input, inject, signal, untracked } from '@angular/core';
 import { ProblemDetailsError } from 'src/app/error-dialog/problem-details-error';
 import {
   ActionResults,
   HypermediaClientService,
 } from '../../hypermedia-client.service';
 import { HypermediaAction } from '../../siren-parser/hypermedia-action';
-import { FormlyFieldConfig } from '@ngx-formly/core';
+import { FormlyFieldConfig, FormlyFormBuilder } from '@ngx-formly/core';
 import { FormGroup } from '@angular/forms';
 import { FormlyJsonschema } from '@ngx-formly/core/json-schema';
 import { getIconForHttpMethod } from '../../icon-mapping';
@@ -13,7 +13,7 @@ import { MatDialog } from '@angular/material/dialog';
 import {doWithConfirmation} from "../../../common/confirmation-dialog/confirmation-dialog.component";
 import {AppConfig} from 'src/app.config.service';
 import {Store} from "@ngrx/store";
-import {AppSettings, GeneralSettings} from "../../../settings/app-settings";
+import {AppSettings} from "../../../settings/app-settings";
 import {selectEffectiveGeneralSettings} from "../../../store/selectors";
 import {actionParameterValue, createActionFormlyFields, describeInvalidControls} from '../../formly-extensions';
 
@@ -21,57 +21,65 @@ import {actionParameterValue, createActionFormlyFields, describeInvalidControls}
     selector: 'app-parameter-action',
     templateUrl: './parameter-action.component.html',
     styleUrls: ['./parameter-action.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
+    providers: [FormlyFormBuilder],
     standalone: false
 })
-export class ParameterActionComponent implements OnInit {
+export class ParameterActionComponent {
   private hypermediaClientService = inject(HypermediaClientService);
   private formlyJsonschema = inject(FormlyJsonschema);
+  private readonly formlyFormBuilder = inject(FormlyFormBuilder);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private dialog = inject(MatDialog);
   private store = inject<Store<{
     appSettings: AppSettings;
     appConfig: AppConfig;
   }>>(Store);
 
-  @Input()
-  action!: HypermediaAction;
-  @Input() searchTarget: string = '';
+  public readonly action = input.required<HypermediaAction>();
+  public readonly searchTarget = input('');
 
-  ActionResultsEnum = ActionResults;
+  public readonly ActionResultsEnum = ActionResults;
 
-  actionResult: ActionResults = ActionResults.undefined;
-  actionResultLocation: string | null = null;
-  actionMessage: string = '';
-  executed: boolean = false; // TODO show multiple executions as list
-  problemDetailsError: ProblemDetailsError | null = null;
-
-  formlyFields: FormlyFieldConfig[] = [];
+  private readonly actionResultState = signal(ActionResults.undefined);
+  public readonly actionResult = this.actionResultState.asReadonly();
+  private readonly actionResultLocationState = signal<string | null>(null);
+  public readonly actionResultLocation = this.actionResultLocationState.asReadonly();
+  private readonly actionMessageState = signal('');
+  public readonly actionMessage = this.actionMessageState.asReadonly();
+  private readonly executedState = signal(false);
+  public readonly executed = this.executedState.asReadonly();
+  private readonly problemDetailsErrorState = signal<ProblemDetailsError | null>(null);
+  public readonly problemDetailsError = this.problemDetailsErrorState.asReadonly();
+  private readonly formlyFieldsState = signal<FormlyFieldConfig[]>([]);
+  public readonly formlyFields = this.formlyFieldsState.asReadonly();
   form: FormGroup = new FormGroup({});
-  model: object | undefined;
-  generalSettings: GeneralSettings = new GeneralSettings();
-  appConfig: AppConfig = new AppConfig();
+  private readonly modelState = signal<object | undefined>(undefined);
+  public readonly model = this.modelState.asReadonly();
+  public readonly generalSettings = this.store.selectSignal(selectEffectiveGeneralSettings);
+  public readonly appConfig = this.store.selectSignal(x => x.appConfig);
 
   constructor() {
-    this.store
-      .select(selectEffectiveGeneralSettings)
-      .subscribe({
-        next: generalSettings => {
-          this.generalSettings = generalSettings;
-        },
+    effect(onCleanup => {
+      const action = this.action();
+      untracked(() => {
+        this.form = new FormGroup({});
+        this.formlyFieldsState.set([]);
+        this.modelState.set(undefined);
+        // Reactive Forms expose mutable control state; notify the view when validity changes.
+        const statusSubscription = this.form.statusChanges.subscribe(() => this.changeDetector.markForCheck());
+        const schemaSubscription = action.waheActionParameterJsonSchema?.subscribe(jsonSchema => {
+          const fields = createActionFormlyFields(this.formlyJsonschema, jsonSchema);
+          const model = action.defaultValues ?? {};
+          this.formlyFormBuilder.build({ form: this.form, fieldGroup: fields, model, options: {} });
+          this.modelState.set(model);
+          this.formlyFieldsState.set(fields);
+        });
+        onCleanup(() => {
+          statusSubscription.unsubscribe();
+          schemaSubscription?.unsubscribe();
+        });
       });
-    this.store
-      .select(x => x.appConfig)
-      .subscribe({
-        next: appConfig => {
-          this.appConfig = appConfig;
-        },
-      });
-  }
-
-  ngOnInit() {
-    this.action.waheActionParameterJsonSchema?.subscribe((jsonSchema) => {
-      this.formlyFields = createActionFormlyFields(this.formlyJsonschema, jsonSchema);
-      this.model = this.action.defaultValues;
     });
   }
 
@@ -89,35 +97,39 @@ export class ParameterActionComponent implements OnInit {
   }
 
   public getActionConfigs(): HypermediaUI.IActionClassConfiguration[] {
-    return this.action.getConfigurations(this.appConfig.actionPopupWarningConfigurations);
+    return this.action().getConfigurations(this.appConfig().actionPopupWarningConfigurations);
   }
 
   private doActionSubmitted = () => {
-    this.action.parameters = actionParameterValue(this.form, this.formlyFields);
-    this.actionResult = ActionResults.pending;
-    this.executed = true;
+    const action = this.action();
+    action.parameters = actionParameterValue(this.form, this.formlyFields());
+    this.actionResultState.set(ActionResults.pending);
+    this.executedState.set(true);
 
     this.hypermediaClientService.executeAction(
-      this.action,
+      action,
       (
         result: ActionResults,
         resultLocation: string | null,
         content: string,
         problemDetailsError: ProblemDetailsError | null,
       ) => {
-        this.problemDetailsError = problemDetailsError;
-        this.actionResult = result;
+        if (this.destroyRef.destroyed || this.action() !== action) return;
+        this.problemDetailsErrorState.set(problemDetailsError);
+        this.actionResultState.set(result);
 
         if (problemDetailsError) {
-          this.actionMessage = problemDetailsError.title;
+          this.actionMessageState.set(problemDetailsError.title);
         } else {
-          this.actionMessage = '';
+          this.actionMessageState.set('');
         }
 
         // todo handle if it has content AND location
-        this.actionResultLocation = resultLocation;
-        if (resultLocation && this.generalSettings.autoFollowActionLocationOnSuccess) {
-          setTimeout(() => this.navigateLocation(resultLocation), 1000);
+        this.actionResultLocationState.set(resultLocation);
+        if (resultLocation && this.generalSettings().autoFollowActionLocationOnSuccess) {
+          setTimeout(() => {
+            if (!this.destroyRef.destroyed && this.action() === action) this.navigateLocation(resultLocation);
+          }, 1000);
         }
       },
     );

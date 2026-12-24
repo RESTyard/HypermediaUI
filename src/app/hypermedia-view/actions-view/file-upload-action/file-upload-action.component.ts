@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, effect, input, inject, signal, untracked } from '@angular/core';
 import {HypermediaAction} from '../../siren-parser/hypermedia-action';
 import {FileInputValue} from '@ngx-dropzone/cdk';
 import {ActionResults, HypermediaClientService} from '../../hypermedia-client.service';
@@ -10,7 +10,7 @@ import { ConfirmationDialogComponent } from '../../../common/confirmation-dialog
 import {AppConfig} from 'src/app.config.service';
 import { FileSizePipe } from 'src/app/common/pipes/file-size.pipe';
 import {Store} from "@ngrx/store";
-import {AppSettings, GeneralSettings} from "../../../settings/app-settings";
+import {AppSettings} from "../../../settings/app-settings";
 import {selectEffectiveGeneralSettings} from "../../../store/selectors";
 import { FormGroup } from '@angular/forms';
 import { FormlyFieldConfig, FormlyFormBuilder } from '@ngx-formly/core';
@@ -24,13 +24,14 @@ import {actionParameterValue, createActionFormlyFields, describeInvalidControls}
     styleUrls: ['./file-upload-action.component.scss'],
     // Field types such as arrays need this component's view context during preparation.
     providers: [FormlyFormBuilder],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class FileUploadActionComponent implements OnInit {
+export class FileUploadActionComponent {
   private hypermediaClientService = inject(HypermediaClientService);
   private formlyJsonschema = inject(FormlyJsonschema);
   private formlyFormBuilder = inject(FormlyFormBuilder);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
   private store = inject<Store<{
@@ -39,50 +40,53 @@ export class FileUploadActionComponent implements OnInit {
   }>>(Store);
 
 
-  @Input()
-  action!: HypermediaAction;
-  @Input() searchTarget: string = '';
-  files: File[] = [];
-  formlyFields: FormlyFieldConfig[] = [];
+  public readonly action = input.required<HypermediaAction>();
+  public readonly searchTarget = input('');
+  private readonly filesState = signal<File[]>([]);
+  public readonly files = this.filesState.asReadonly();
+  private readonly formlyFieldsState = signal<FormlyFieldConfig[]>([]);
+  public readonly formlyFields = this.formlyFieldsState.asReadonly();
   form = new FormGroup({});
-  model: object | undefined;
+  private readonly modelState = signal<object | undefined>(undefined);
+  public readonly model = this.modelState.asReadonly();
 
-  ActionResultsEnum = ActionResults;
-  actionResult: ActionResults = ActionResults.undefined;
-  actionResultLocation: string | null = null;
-  actionMessage: string = "";
-  executed: boolean = false; // TODO show multiple executions as list
-  problemDetailsError: ProblemDetailsError| null = null
+  public readonly ActionResultsEnum = ActionResults;
+  private readonly actionResultState = signal(ActionResults.undefined);
+  public readonly actionResult = this.actionResultState.asReadonly();
+  private readonly actionResultLocationState = signal<string | null>(null);
+  public readonly actionResultLocation = this.actionResultLocationState.asReadonly();
+  private readonly actionMessageState = signal('');
+  public readonly actionMessage = this.actionMessageState.asReadonly();
+  private readonly executedState = signal(false);
+  public readonly executed = this.executedState.asReadonly();
+  private readonly problemDetailsErrorState = signal<ProblemDetailsError | null>(null);
+  public readonly problemDetailsError = this.problemDetailsErrorState.asReadonly();
 
   private fileSizePipe = new FileSizePipe();
-  generalSettings: GeneralSettings = new GeneralSettings();
-  appConfig: AppConfig = new AppConfig();
+  public readonly generalSettings = this.store.selectSignal(selectEffectiveGeneralSettings);
+  public readonly appConfig = this.store.selectSignal(x => x.appConfig);
 
   constructor() {
-    this.store
-      .select(selectEffectiveGeneralSettings)
-      .subscribe({
-        next: generalSettings => {
-          this.generalSettings = generalSettings;
-        },
+    effect(onCleanup => {
+      const action = this.action();
+      untracked(() => {
+        this.form = new FormGroup({});
+        this.formlyFieldsState.set([]);
+        this.modelState.set(undefined);
+        const statusSubscription = this.form.statusChanges.subscribe(() => this.changeDetector.markForCheck());
+        const schemaSubscription = action.waheActionParameterJsonSchema?.subscribe(jsonSchema => {
+          const fields = createActionFormlyFields(this.formlyJsonschema, jsonSchema);
+          const model = action.defaultValues ?? {};
+          // Initialize validity before the lazy panel renders bindings that depend on it.
+          this.formlyFormBuilder.build({form: this.form, fieldGroup: fields, model, options: {}});
+          this.modelState.set(model);
+          this.formlyFieldsState.set(fields);
+        });
+        onCleanup(() => {
+          statusSubscription.unsubscribe();
+          schemaSubscription?.unsubscribe();
+        });
       });
-    this.store
-      .select(x => x.appConfig)
-      .subscribe({
-        next: appConfig => {
-          this.appConfig = appConfig;
-        }
-      });
-  }
-
-  ngOnInit() {
-    this.action.waheActionParameterJsonSchema?.subscribe((jsonSchema) => {
-      const fields = createActionFormlyFields(this.formlyJsonschema, jsonSchema);
-      const model = this.action.defaultValues ?? {};
-      // Initialize validity before the lazy panel renders bindings that depend on it.
-      this.formlyFormBuilder.build({form: this.form, fieldGroup: fields, model, options: {}});
-      this.model = model;
-      this.formlyFields = fields;
     });
   }
 
@@ -101,17 +105,17 @@ export class FileUploadActionComponent implements OnInit {
 
     selectedFiles.forEach((file) => {
       if (!this.acceptsFile(file)) {
-        rejectedFilesMessage.push(`${file.name} has wrong type. Acceptable: ${this.action.FileUploadConfiguration.getAcceptString()}`);
-      } else if (this.action.FileUploadConfiguration.MaxFileSizeBytes > -1 && file.size > this.action.FileUploadConfiguration.MaxFileSizeBytes) {
-        rejectedFilesMessage.push(`${file.name} too big (${this.fileSizePipe.transform(file.size)} > ${this.fileSizePipe.transform(this.action.FileUploadConfiguration.MaxFileSizeBytes)})`);
-      } else if (!this.action.FileUploadConfiguration.AllowMultiple && (this.files.length > 0 || acceptedFiles.length > 0)) {
+        rejectedFilesMessage.push(`${file.name} has wrong type. Acceptable: ${this.action().FileUploadConfiguration.getAcceptString()}`);
+      } else if (this.action().FileUploadConfiguration.MaxFileSizeBytes > -1 && file.size > this.action().FileUploadConfiguration.MaxFileSizeBytes) {
+        rejectedFilesMessage.push(`${file.name} too big (${this.fileSizePipe.transform(file.size)} > ${this.fileSizePipe.transform(this.action().FileUploadConfiguration.MaxFileSizeBytes)})`);
+      } else if (!this.action().FileUploadConfiguration.AllowMultiple && (this.files().length > 0 || acceptedFiles.length > 0)) {
         rejectedFilesMessage.push('Only one file is allowed');
       } else {
         acceptedFiles.push(file);
       }
     });
 
-    this.files.push(...acceptedFiles);
+    this.filesState.update(files => [...files, ...acceptedFiles]);
     if (rejectedFilesMessage.length > 0) {
       this.snackBar.open(rejectedFilesMessage.join('\n'), undefined, {
         panelClass: ['error-snackbar']
@@ -120,7 +124,7 @@ export class FileUploadActionComponent implements OnInit {
   }
 
   private acceptsFile(file: File): boolean {
-    const accept = this.action.FileUploadConfiguration.Accept;
+    const accept = this.action().FileUploadConfiguration.Accept;
     if (accept.length === 0 || accept.includes('*')) {
       return true;
     }
@@ -139,11 +143,11 @@ export class FileUploadActionComponent implements OnInit {
   }
 
   hasFiles(): boolean {
-    return this.files.length > 0
+    return this.files().length > 0
   }
 
   onRemove($event:File) {
-    this.files.splice(this.files.indexOf($event), 1);
+    this.filesState.update(files => files.filter(file => file !== $event));
   }
 
   canSubmit = () => this.hasFiles() && this.form.valid;
@@ -158,7 +162,7 @@ export class FileUploadActionComponent implements OnInit {
       return;
     }
 
-    const configs = this.action.getConfigurations(this.appConfig.actionPopupWarningConfigurations);
+    const configs = this.action().getConfigurations(this.appConfig().actionPopupWarningConfigurations);
     this.submitWithConfirmation(configs);
   }
 
@@ -183,37 +187,41 @@ export class FileUploadActionComponent implements OnInit {
   }
 
   public getActionConfigs(): HypermediaUI.IActionClassConfiguration[] {
-    return this.action.getConfigurations(this.appConfig.actionPopupWarningConfigurations);
+    return this.action().getConfigurations(this.appConfig().actionPopupWarningConfigurations);
   }
 
   private doSubmit() {
-    this.action.files = this.files;
-    if (this.action.waheActionParameterName) {
-      this.action.parameters = actionParameterValue(this.form, this.formlyFields);
+    const action = this.action();
+    action.files = this.files();
+    if (action.waheActionParameterName) {
+      action.parameters = actionParameterValue(this.form, this.formlyFields());
     }
-    this.actionResult= ActionResults.pending;
-    this.executed = true;
+    this.actionResultState.set(ActionResults.pending);
+    this.executedState.set(true);
 
     this.hypermediaClientService.executeAction(
-      this.action,
+      action,
       (result: ActionResults,
         resultLocation: string | null,
         content: string,
         problemDetailsError: ProblemDetailsError | null) => {
 
-        this.problemDetailsError = problemDetailsError;
-        this.actionResult = result;
+        if (this.destroyRef.destroyed || this.action() !== action) return;
+        this.problemDetailsErrorState.set(problemDetailsError);
+        this.actionResultState.set(result);
 
         if (problemDetailsError) {
-          this.actionMessage = problemDetailsError.title;
+          this.actionMessageState.set(problemDetailsError.title);
         } else {
-          this.actionMessage = '';
+          this.actionMessageState.set('');
         }
 
         // todo handle if it has content AND location
-        this.actionResultLocation = resultLocation;
-        if (resultLocation && this.generalSettings.autoFollowActionLocationOnSuccess) {
-          setTimeout(() => this.navigateLocation(resultLocation), 1000);
+        this.actionResultLocationState.set(resultLocation);
+        if (resultLocation && this.generalSettings().autoFollowActionLocationOnSuccess) {
+          setTimeout(() => {
+            if (!this.destroyRef.destroyed && this.action() === action) this.navigateLocation(resultLocation);
+          }, 1000);
         }
       });
   }

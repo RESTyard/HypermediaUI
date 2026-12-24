@@ -1,12 +1,12 @@
 import { HypermediaClientService, ActionResults } from '../../hypermedia-client.service';
-import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, input, inject, signal } from '@angular/core';
 import { HypermediaAction } from '../../siren-parser/hypermedia-action';
 import { ProblemDetailsError } from 'src/app/error-dialog/problem-details-error';
 import { getIconForHttpMethod } from '../../icon-mapping';
 import { MatDialog } from '@angular/material/dialog';
 import {doWithConfirmation} from "../../../common/confirmation-dialog/confirmation-dialog.component";
 import {AppConfig} from 'src/app.config.service';
-import {AppSettings, GeneralSettings} from "../../../settings/app-settings";
+import {AppSettings} from "../../../settings/app-settings";
 import {selectEffectiveGeneralSettings} from "../../../store/selectors";
 import {Store} from "@ngrx/store";
 
@@ -14,7 +14,6 @@ import {Store} from "@ngrx/store";
     selector: 'app-parameterless-action-view',
     templateUrl: './parameterless-action-view.component.html',
     styleUrls: ['./parameterless-action-view.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ParameterlessActionViewComponent {
@@ -25,66 +24,59 @@ export class ParameterlessActionViewComponent {
     appConfig: AppConfig;
   }>>(Store);
 
-  @Input() action!: HypermediaAction;
-  @Input() searchTarget: string = '';
+  public readonly action = input.required<HypermediaAction>();
+  public readonly searchTarget = input('');
+  private readonly destroyRef = inject(DestroyRef);
 
-  ActionResultsEnum = ActionResults;
+  public readonly ActionResultsEnum = ActionResults;
 
-  actionResult: ActionResults | null = null;
-  actionResultLocation: string | null = null;
-  actionMessage: string = "";  // TODO: Needs to be updated
-  executed: boolean = false; // TODO show multiple executions as list
-  problemDetailsError: ProblemDetailsError| null = null;
-  generalSettings: GeneralSettings = new GeneralSettings();
-  appConfig: AppConfig = new AppConfig();
-
-  constructor() {
-    this.store
-      .select(selectEffectiveGeneralSettings)
-      .subscribe({
-        next: generalSettings => {
-          this.generalSettings = generalSettings;
-        },
-      });
-    this.store
-      .select(x => x.appConfig)
-      .subscribe({
-        next: appConfig => {
-          this.appConfig = appConfig;
-        }
-      });
-  }
+  private readonly actionResultState = signal<ActionResults | null>(null);
+  public readonly actionResult = this.actionResultState.asReadonly();
+  private readonly actionResultLocationState = signal<string | null>(null);
+  public readonly actionResultLocation = this.actionResultLocationState.asReadonly();
+  private readonly actionMessageState = signal('');
+  public readonly actionMessage = this.actionMessageState.asReadonly();
+  private readonly executedState = signal(false);
+  public readonly executed = this.executedState.asReadonly();
+  private readonly problemDetailsErrorState = signal<ProblemDetailsError | null>(null);
+  public readonly problemDetailsError = this.problemDetailsErrorState.asReadonly();
+  public readonly generalSettings = this.store.selectSignal(selectEffectiveGeneralSettings);
+  public readonly appConfig = this.store.selectSignal(x => x.appConfig);
 
   public executeAction() {
     doWithConfirmation(this.getActionConfigs(), this.dialog, this.doExecuteAction);
   }
 
   public getActionConfigs(): HypermediaUI.IActionClassConfiguration[] {
-    return this.action.getConfigurations(this.appConfig.actionPopupWarningConfigurations);
+    return this.action().getConfigurations(this.appConfig().actionPopupWarningConfigurations);
   }
 
   private doExecuteAction = () => {
-    this.actionResult= ActionResults.pending;
-    this.executed = true;
+    const action = this.action();
+    this.actionResultState.set(ActionResults.pending);
+    this.executedState.set(true);
     this.hypermediaClientService.executeAction(
-      this.action,
+      action,
       (actionResults: ActionResults,
         resultLocation: string | null,
-        content: any,
+        content: unknown,
         problemDetailsError: ProblemDetailsError | null) => {
 
-        this.problemDetailsError = problemDetailsError;
-        this.actionResult = actionResults;
+        if (this.destroyRef.destroyed || this.action() !== action) return;
+        this.problemDetailsErrorState.set(problemDetailsError);
+        this.actionResultState.set(actionResults);
 
         if (problemDetailsError) {
-          this.actionMessage = problemDetailsError.title;
+          this.actionMessageState.set(problemDetailsError.title);
         } else {
-          this.actionMessage = '';
+          this.actionMessageState.set('');
         }
 
-        this.actionResultLocation = resultLocation;
-        if (resultLocation && this.generalSettings.autoFollowActionLocationOnSuccess) {
-          setTimeout(() => this.navigateLocation(resultLocation), 1000);
+        this.actionResultLocationState.set(resultLocation);
+        if (resultLocation && this.generalSettings().autoFollowActionLocationOnSuccess) {
+          setTimeout(() => {
+            if (!this.destroyRef.destroyed && this.action() === action) this.navigateLocation(resultLocation);
+          }, 1000);
         }
       });
   }
