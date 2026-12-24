@@ -1,4 +1,4 @@
-import { ApplicationRef, Component, Directive, DoCheck, input, provideZoneChangeDetection, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, input, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, RouterModule, provideRouter } from '@angular/router';
@@ -24,13 +24,6 @@ class DynamicTestError {
   readonly message = input('Initial error');
 }
 
-// Observe checks of the actual root template without adding production hooks or changing it.
-@Directive({ selector: 'router-outlet' })
-class RootViewCheckProbe implements DoCheck {
-  checks = 0;
-  ngDoCheck() { this.checks++; }
-}
-
 describe('AppComponent', () => {
   let fixture: ComponentFixture<AppComponent>;
   let previousSettings: string | null;
@@ -44,7 +37,7 @@ describe('AppComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [AppComponent],
-      imports: [RouterModule, RootViewCheckProbe, FirstTestPage, SecondTestPage, DynamicTestError, importStore()],
+      imports: [RouterModule, FirstTestPage, SecondTestPage, DynamicTestError, importStore()],
       providers: [
         ErrorDialogContainerProvider,
         SettingsService,
@@ -118,22 +111,9 @@ describe('AppComponent', () => {
 });
 
 describe('AppComponent change detection', () => {
-  it('skips unchanged root views during a zone-based global application tick', async () => {
-    // A zoneless tick only visits notified views, even for Eager. Use a global tick to verify OnPush.
-    await TestBed.configureTestingModule({
-      declarations: [AppComponent],
-      imports: [RouterModule, RootViewCheckProbe, importStore()],
-      providers: [ErrorDialogContainerProvider, SettingsService, provideRouter([]), provideZoneChangeDetection()]
-    }).compileComponents();
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.autoDetectChanges();
-    await fixture.whenStable();
-    const probe = fixture.debugElement.query(By.directive(RootViewCheckProbe)).injector.get(RootViewCheckProbe);
-    expect(probe.checks).toBeGreaterThan(0);
-    probe.checks = 0;
-    const appRef = TestBed.inject(ApplicationRef);
-    appRef.attachView(fixture.componentRef.hostView);
-    appRef.tick();
-    expect(probe.checks).toBe(0);
+  it('uses OnPush for the application shell', () => {
+    // A zoneless global tick cannot distinguish Eager from OnPush; guard the compiled configuration.
+    const definition = (AppComponent as typeof AppComponent & { ɵcmp: { onPush: boolean } }).ɵcmp;
+    expect(definition.onPush).toBeTrue();
   });
 });

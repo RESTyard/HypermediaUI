@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 import { MatExpansionPanel } from '@angular/material/expansion';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Subject } from 'rxjs';
-import { FormGroup } from '@angular/forms';
+import { FormGroup, ValidationErrors } from '@angular/forms';
 import { HypermediaViewModule } from '../hypermedia-view.module';
 import { importStore } from '../../store/store-module';
 import { provideHypermediaClientServiceMock } from '../../test/HypermediaClientServiceMock';
@@ -78,6 +78,32 @@ describe('Action components under zoneless change detection', () => {
   }
 
   for (const type of [ParameterActionComponent, FileUploadActionComponent] as Type<ParameterActionComponent | FileUploadActionComponent>[]) {
+    for (const errors of [null, { serverRejected: true }] as const) {
+      it(`${type.name} reflects async validation PENDING and ${errors ? 'INVALID' : 'VALID'} without a manual tick`, async () => {
+        const schema = new Subject<object>();
+        const action = new HypermediaAction();
+        action.waheActionParameterJsonSchema = schema;
+        const fixture = await create(type, action);
+        if (fixture.componentInstance instanceof FileUploadActionComponent) {
+          fixture.componentInstance.onSelect(new File(['file'], 'test.txt'));
+        }
+        schema.next({ type: 'object', properties: { Text: { type: 'string' } }, required: ['Text'] });
+        await fixture.whenStable();
+        const form: FormGroup = fixture.componentInstance.form;
+        const result = new Subject<ValidationErrors | null>();
+        form.get('Text')!.setAsyncValidators(() => result);
+        form.get('Text')!.setValue('Validate remotely');
+        await fixture.whenStable();
+        expect(form.status).toBe('PENDING');
+        expect(fixture.nativeElement.querySelector('.submit-button').disabled).toBeTrue();
+        result.next(errors);
+        result.complete();
+        await fixture.whenStable();
+        expect(form.status).toBe(errors ? 'INVALID' : 'VALID');
+        expect(fixture.nativeElement.querySelector('.submit-button').disabled).toBe(!!errors);
+      });
+    }
+
     it(`${type.name} preserves nullable boolean cycling and external resets with real Formly controls`, async () => {
       const schema = new Subject<object>();
       const action = new HypermediaAction();

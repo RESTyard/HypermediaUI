@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { EmbeddedEntityViewComponent } from './embedded-entity-view.component';
 import { provideHypermediaClientServiceMock } from 'src/app/test/HypermediaClientServiceMock';
@@ -8,8 +8,8 @@ describe('EmbeddedEntityViewComponent', () => {
   let component: EmbeddedEntityViewComponent;
   let fixture: ComponentFixture<EmbeddedEntityViewComponent>;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [
         EmbeddedEntityViewComponent
       ],
@@ -21,7 +21,7 @@ describe('EmbeddedEntityViewComponent', () => {
       ],
     })
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(EmbeddedEntityViewComponent);

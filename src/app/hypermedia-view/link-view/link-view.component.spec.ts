@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { LinkViewComponent } from './link-view.component';
 import { provideHypermediaClientServiceMock } from 'src/app/test/HypermediaClientServiceMock';
@@ -16,8 +16,8 @@ describe('LinkViewComponent', () => {
   let fixture: ComponentFixture<LinkViewComponent>;
   let hypermediaClientService: HypermediaClientService;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [
         LinkViewComponent
       ],
@@ -33,7 +33,7 @@ describe('LinkViewComponent', () => {
       ],
     })
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(LinkViewComponent);

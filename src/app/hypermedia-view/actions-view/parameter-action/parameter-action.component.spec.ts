@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ParameterActionComponent } from './parameter-action.component';
 import { provideHypermediaClientServiceMock } from 'src/app/test/HypermediaClientServiceMock';
@@ -16,8 +16,8 @@ describe('ParameterActionComponent', () => {
   let component: ParameterActionComponent;
   let fixture: ComponentFixture<ParameterActionComponent>;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
       declarations: [
         ParameterActionComponent
       ],
@@ -39,7 +39,7 @@ describe('ParameterActionComponent', () => {
       ],
     })
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(ParameterActionComponent);

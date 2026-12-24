@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { HypermediaControlComponent } from './hypermedia-control.component';
 import { HypermediaClientServiceMock, provideHypermediaClientServiceMock } from 'src/app/test/HypermediaClientServiceMock';
@@ -36,10 +36,10 @@ describe('HypermediaControlComponent', () => {
   let authUserName: WritableSignal<string | undefined>;
   let queryParams: ReplaySubject<Params>;
 
-  beforeEach(waitForAsync(() => {
+  beforeEach(async () => {
     authUserName = signal<string | undefined>(undefined);
     queryParams = new ReplaySubject<Params>(1);
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       declarations: [
         HypermediaControlComponent
       ],
@@ -68,7 +68,7 @@ describe('HypermediaControlComponent', () => {
       ],
     })
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(HypermediaControlComponent);

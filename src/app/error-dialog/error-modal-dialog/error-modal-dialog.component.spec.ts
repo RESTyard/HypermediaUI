@@ -1,4 +1,4 @@
-import { ApplicationRef, Component, Directive, DoCheck, ViewContainerRef, inject, provideZoneChangeDetection, provideZonelessChangeDetection } from '@angular/core';
+import { Component, ViewContainerRef, inject, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MatCardModule } from '@angular/material/card';
@@ -22,20 +22,14 @@ class ErrorModalTestHost {
   readonly container = inject(ViewContainerRef);
 }
 
-@Directive({ selector: 'mat-card' })
-class ModalViewCheckProbe implements DoCheck {
-  checks = 0;
-  ngDoCheck() { this.checks++; }
-}
-
-async function configureTests(zoneless = true) {
+async function configureTests() {
   await TestBed.configureTestingModule({
     declarations: [ErrorModalDialogComponent, ProblemDetailsViewComponent],
-    imports: [ErrorModalTestHost, ModalViewCheckProbe, MatCardModule, MatButtonModule, MatIconModule,
+    imports: [ErrorModalTestHost, MatCardModule, MatButtonModule, MatIconModule,
       MatDividerModule, MatTooltipModule, ClipboardModule, NgxJsonViewerModule, importStore()],
     providers: [ErrorDialogPresenter, ErrorDialogContainerProvider, GlobalNavigationEvents,
       { provide: AuthService, useValue: { redirectToLogoutIfSessionSupported: async () => false } },
-      zoneless ? provideZonelessChangeDetection() : provideZoneChangeDetection()]
+      provideZonelessChangeDetection()]
   }).compileComponents();
 }
 
@@ -102,18 +96,9 @@ describe('ErrorModalDialogComponent', () => {
 });
 
 describe('ErrorModalDialogComponent change detection', () => {
-  it('skips unchanged modal views during a zone-based global application tick', async () => {
-    await configureTests(false);
-    const fixture = TestBed.createComponent(ErrorModalDialogComponent);
-    fixture.autoDetectChanges();
-    await fixture.whenStable();
-    const probe = fixture.debugElement.query(By.directive(ModalViewCheckProbe)).injector.get(ModalViewCheckProbe);
-    expect(probe.checks).toBeGreaterThan(0);
-    probe.checks = 0;
-    const appRef = TestBed.inject(ApplicationRef);
-    appRef.attachView(fixture.componentRef.hostView);
-    appRef.tick();
-    expect(probe.checks).toBe(0);
+  it('uses OnPush for the dynamically created modal', () => {
+    const definition = (ErrorModalDialogComponent as typeof ErrorModalDialogComponent & { ɵcmp: { onPush: boolean } }).ɵcmp;
+    expect(definition.onPush).toBeTrue();
   });
 });
 
