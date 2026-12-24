@@ -1,13 +1,13 @@
-import {Component, ElementRef, HostListener, OnInit, inject, OnDestroy, viewChild, ChangeDetectionStrategy} from '@angular/core';
+import {Component, DestroyRef, ElementRef, HostListener, inject, viewChild, computed, effect, signal, untracked} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HypermediaClientService} from '../hypermedia-client.service';
-import {SirenClientObject} from '../siren-parser/siren-client-object';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ApiPath} from '../api-path';
-import {AppSettings, GeneralSettings} from 'src/app/settings/app-settings';
+import {AppSettings} from 'src/app/settings/app-settings';
 import {Store} from '@ngrx/store';
 import {AppConfig} from 'src/app.config.service';
 import {selectEffectiveGeneralSettings} from 'src/app/store/selectors';
-import {combineLatest, Subscription} from 'rxjs';
+import {combineLatest} from 'rxjs';
 import {CurrentEntryPoint} from 'src/app/store/entrypoint.reducer';
 import {AuthService} from "../auth.service";
 import {updateGeneralAppSettings} from 'src/app/store/appsettings.actions';
@@ -30,10 +30,9 @@ interface SearchOptionDefinition {
   selector: 'app-hypermedia-control',
   templateUrl: './hypermedia-control.component.html',
   styleUrls: ['./hypermedia-control.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class HypermediaControlComponent implements OnInit, OnDestroy {
+export class HypermediaControlComponent {
   private hypermediaClient = inject(HypermediaClientService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -42,31 +41,42 @@ export class HypermediaControlComponent implements OnInit, OnDestroy {
   private settingsService = inject(SettingsService);
   private embeddedNavigation = inject(EmbeddedNavigationService);
   private searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly destroyRef = inject(DestroyRef);
   private store = inject<Store<{
     appSettings: AppSettings;
     appConfig: AppConfig;
     currentEntryPoint: CurrentEntryPoint;
 }>>(Store);
 
-  private onExitEventSubscription: Subscription;
-
-  public rawResponse: object | null = null;
-  public contentType: string | undefined = undefined;
-  public hto: SirenClientObject = new SirenClientObject();
-  public navPaths: string[] = [];
-  public isBusy: boolean = false;
-  public CurrentHost: string = "";
-  public CurrentEntryPoint: string = "";
+  public readonly rawResponse = this.hypermediaClient.rawObject;
+  public readonly contentType = this.hypermediaClient.contentType;
+  public readonly hto = this.hypermediaClient.hypermediaObject;
+  public readonly navPaths = this.hypermediaClient.navPaths;
+  public readonly isBusy = this.hypermediaClient.isBusy;
+  public readonly CurrentEntryPoint = computed(() => this.navPaths()[0] ?? "");
+  private readonly entryPointUrl = computed(() => {
+    const navPaths = this.navPaths();
+    return navPaths.length > 0 ? new URL(navPaths[0]) : undefined;
+  });
+  public readonly CurrentHost = computed(() => this.entryPointUrl()?.host ?? "");
   public readonly MediaTypes = MediaTypes;
-  GeneralSettings: GeneralSettings = new GeneralSettings();
-  showSettingsIcon: boolean = true;
-  userName: string | undefined = "";
-  allowOnlyConfiguredEntryPoints: boolean = true
-  IsInsecureConnection: boolean = false;
-  title: string = "";
-  public showRaw: boolean = false;
+  public readonly generalSettings = this.store.selectSignal(selectEffectiveGeneralSettings);
+  public readonly showSettingsIcon = this.store.selectSignal(state => !state.appConfig.disableDeveloperControls);
+  public readonly userName = this.authService.userName;
+  public readonly allowOnlyConfiguredEntryPoints = this.store.selectSignal(state => !state.appConfig.onlyAllowConfiguredEntryPoints);
+  public readonly IsInsecureConnection = computed(() => this.entryPointUrl()?.protocol === "http:");
+  public readonly title = this.store.selectSignal(state => state.currentEntryPoint.title ?? "Hypermedia UI");
+  private readonly showRawState = signal(false);
+  public readonly showRaw = this.showRawState.asReadonly();
+  private readonly isRawViewShown = computed(() => this.generalSettings().showRawTab && this.showRaw());
+  public readonly isSearchAvailable = computed(() => {
+    if (!this.generalSettings().showSearch) return false;
+    if (this.isRawViewShown()) return true;
+    const contentType = this.contentType();
+    return !contentType || contentType.toLowerCase() === MediaTypes.Siren.toLowerCase();
+  });
   // the user's own settings, unlike GeneralSettings not narrowed by the app config
-  private userGeneralSettings: GeneralSettings = new GeneralSettings();
+  private readonly userGeneralSettings = this.store.selectSignal(state => state.appSettings.generalSettings);
 
   protected readonly searchScopeOptions: SearchOptionDefinition[] = [
     { key: 'propertyValues', label: 'Property values', entityOnly: true },
@@ -86,54 +96,48 @@ export class HypermediaControlComponent implements OnInit, OnDestroy {
     const globalNavigationEvents = inject(GlobalNavigationEvents);
     const store = this.store;
 
-    store
-      .select(selectEffectiveGeneralSettings)
-      .subscribe({
-        next: generalSettings => {
-          this.GeneralSettings = generalSettings;
-          this.search.showClasses.set(generalSettings.showClasses);
-          this.search.setOptions(generalSettings.searchOptions);
-          this.updateSearchMode();
-          this.updateEmbeddedNavigation();
-        },
+    effect(() => {
+      const hto = this.hto();
+      untracked(() => {
+        this.search.setEntity(hto);
+        this.embeddedNavigation.reset();
       });
-    store
-      .select(state => state.appSettings.generalSettings)
-      .subscribe({
-        next: generalSettings => this.userGeneralSettings = generalSettings,
-      });
-    store
-      .select(state => state.appConfig)
-      .subscribe({
-        next: appConfig => {
-          this.showSettingsIcon = !appConfig.disableDeveloperControls;
-          this.allowOnlyConfiguredEntryPoints = !appConfig.onlyAllowConfiguredEntryPoints;
-        }
-      });
-    store
-      .select(state => state.currentEntryPoint)
-      .subscribe({
-        next: entryPoint => {
-          this.title = entryPoint.title ?? "Hypermedia UI";
-        }
-      });
-
-    this.authService.userName$
-      .subscribe({
-        next: user => {
-          this.userName = user;
-        }
-      });
-
-    this.onExitEventSubscription = globalNavigationEvents.onExitApi.subscribe({
-      next: _ => this.exitApi(),
     });
+    effect(() => {
+      const rawResponse = this.rawResponse();
+      untracked(() => this.search.setRawObject(rawResponse));
+    });
+    effect(() => {
+      this.hto();
+      this.contentType();
+      this.isRawViewShown();
+      untracked(() => this.updateEmbeddedNavigation());
+    });
+    effect(() => {
+      const isRawViewShown = this.isRawViewShown();
+      untracked(() => this.search.rawMode.set(isRawViewShown));
+    });
+
+    effect(() => {
+      const generalSettings = this.generalSettings();
+      untracked(() => {
+        this.search.showClasses.set(generalSettings.showClasses);
+        this.search.setOptions(generalSettings.searchOptions);
+      });
+    });
+
+    globalNavigationEvents.onExitApi
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: _ => this.exitApi(),
+      });
 
     combineLatest(
       [
         store.select(state => state.appConfig),
         store.select(state => state.currentEntryPoint),
       ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: tuple => {
           const [appConfig, currentEntryPoint] = tuple;
@@ -142,64 +146,17 @@ export class HypermediaControlComponent implements OnInit, OnDestroy {
           }
         }
       });
-  }
 
-  ngOnInit() {
-    this.hypermediaClient.getHypermediaObjectStream().subscribe((hto) => {
-      this.hto = hto;
-      this.search.setEntity(hto);
-      this.embeddedNavigation.reset();
-      this.updateEmbeddedNavigation();
-    });
+    this.route.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const apiPath = new ApiPath();
+        apiPath.initFromRouterParams(params);
 
-    this.hypermediaClient.getHypermediaObjectRawStream().subscribe((rawResponse) => {
-      this.rawResponse = rawResponse;
-      this.search.setRawObject(rawResponse);
-    });
-
-    this.hypermediaClient.getContentTypeStream().subscribe((contentType) => {
-      this.contentType = contentType;
-      this.updateEmbeddedNavigation();
-    });
-
-    this.hypermediaClient.getNavPathsStream().subscribe((navPaths) => {
-      this.navPaths = navPaths;
-      this.SetHostInfo(navPaths);
-    });
-    this.hypermediaClient.isBusy$.subscribe(isBusy => {
-      this.isBusy = isBusy;
-    });
-
-    this.route.queryParams.subscribe(params => {
-      const apiPath = new ApiPath();
-      apiPath.initFromRouterParams(params);
-
-      if (!this.hypermediaClient.currentApiPath.isEqual(apiPath)) {
-        this.hypermediaClient.NavigateToApiPath(apiPath);
-      }
-    });
-  }
-
-  ngOnDestroy() {
-    this.onExitEventSubscription.unsubscribe();
-  }
-
-  private SetHostInfo(navPaths: string[]) {
-    if (!navPaths || navPaths.length < 1) {
-      this.CurrentHost = '';
-      this.CurrentEntryPoint = '';
-      this.IsInsecureConnection = false;
-      return;
-    }
-
-    this.CurrentEntryPoint = navPaths[0];
-    const url = new URL(this.CurrentEntryPoint);
-    this.CurrentHost = url.host;
-    if (url.protocol === "http:") {
-      this.IsInsecureConnection = true;
-    } else {
-      this.IsInsecureConnection = false;
-    }
+        if (!this.hypermediaClient.currentApiPath.isEqual(apiPath)) {
+          this.hypermediaClient.NavigateToApiPath(apiPath);
+        }
+      });
   }
 
   public getUrlShortName(url: string): string {
@@ -268,7 +225,7 @@ export class HypermediaControlComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   public onDocumentKeydown(event: KeyboardEvent) {
-    if (!this.isSearchAvailable) return;
+    if (!this.isSearchAvailable()) return;
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.target instanceof Element && event.target.closest(keyHandlingElements)) return;
     // / needs Shift on some layouts, e.g. German
@@ -294,44 +251,35 @@ export class HypermediaControlComponent implements OnInit, OnDestroy {
   }
 
   public setShowRaw(showRaw: boolean) {
-    this.showRaw = showRaw;
-    this.updateSearchMode();
-    this.updateEmbeddedNavigation();
+    this.showRawState.set(showRaw);
   }
 
   private updateEmbeddedNavigation() {
-    const isEntityViewShown = !(this.GeneralSettings.showRawTab && this.showRaw)
-      && (!this.contentType || this.contentType.toLowerCase() === MediaTypes.Siren.toLowerCase());
+    const contentType = this.contentType();
+    const hto = this.hto();
+    const isEntityViewShown = !this.isRawViewShown()
+      && (!contentType || contentType.toLowerCase() === MediaTypes.Siren.toLowerCase());
     const itemCount = isEntityViewShown
-      ? this.hto.embeddedEntities.length + this.hto.embeddedLinkEntities.length
+      ? hto.embeddedEntities.length + hto.embeddedLinkEntities.length
       : 0;
     this.embeddedNavigation.setItemCount(itemCount);
   }
 
-  private updateSearchMode() {
-    this.search.rawMode.set(this.GeneralSettings.showRawTab && this.showRaw);
-  }
-
-  public get isSearchAvailable(): boolean {
-    if (!this.GeneralSettings.showSearch) return false;
-    if (this.GeneralSettings.showRawTab && this.showRaw) return true;
-    return !this.contentType || this.contentType.toLowerCase() === MediaTypes.Siren.toLowerCase();
-  }
-
   public setSearchOption(key: keyof SearchOptions, value: boolean) {
-    const searchOptions = { ...this.userGeneralSettings.searchOptions, [key]: value };
+    const userGeneralSettings = this.userGeneralSettings();
+    const searchOptions = { ...userGeneralSettings.searchOptions, [key]: value };
     this.store.dispatch(updateGeneralAppSettings({
-      newGeneralSettings: this.userGeneralSettings.set("searchOptions", searchOptions)
+      newGeneralSettings: userGeneralSettings.set("searchOptions", searchOptions)
     }));
     this.settingsService.SaveCurrentSettings();
   }
 
   public async exitApi() {
-    if (await this.authService.redirectToLogoutIfSessionSupported(this.CurrentEntryPoint, window.location.origin)) {
+    if (await this.authService.redirectToLogoutIfSessionSupported(this.CurrentEntryPoint(), window.location.origin)) {
       return;
     }
 
-    if (this.allowOnlyConfiguredEntryPoints) {
+    if (this.allowOnlyConfiguredEntryPoints()) {
       this.hypermediaClient.navigateToMainPage();
     } else {
       this.hypermediaClient.navigateToEntryPoint();

@@ -1,21 +1,21 @@
 <mat-toolbar class="headerMenue" color="primary">
   <mat-icon class="appIcon">signpost</mat-icon>
-  <span [innerText]="title"></span>
+  <span [innerText]="title()"></span>
   <span class="spacer"></span>
-  @if (GeneralSettings.showHostInformation && IsInsecureConnection) {
+  @if (generalSettings().showHostInformation && IsInsecureConnection()) {
     <mat-icon id="IsInsecureConnectionIcon" matTooltip="The connection is unencrypted (http)">lock_open</mat-icon>
   }
-  @if (GeneralSettings.showHostInformation) {
-    <span id="CurrentEntryPoint" matTooltip="{{CurrentEntryPoint}}" [ngClass]="{'isInsecure': IsInsecureConnection}">{{CurrentHost}}</span>
+  @if (generalSettings().showHostInformation) {
+    <span id="CurrentEntryPoint" matTooltip="{{CurrentEntryPoint()}}" [ngClass]="{'isInsecure': IsInsecureConnection()}">{{CurrentHost()}}</span>
   }
-  @if (GeneralSettings.showHostInformation) {
+  @if (generalSettings().showHostInformation) {
     <span class="spacer"></span>
   }
-  @if (showSettingsIcon) {
+  @if (showSettingsIcon()) {
     <app-settings-menu></app-settings-menu>
   }
-  @if (userName) {
-    <span>{{userName}}</span>
+  @if (userName(); as name) {
+    <span>{{ name }}</span>
   }
 
   <button mat-icon-button matTooltip="Exit API" (click)="exitApi()">
@@ -23,17 +23,17 @@
   </button>
 </mat-toolbar>
 
-@if (isBusy) {
+@if (isBusy()) {
   <mat-progress-bar class="progressSpacer" mode="indeterminate" color="accent"></mat-progress-bar>
 }
-@if (!isBusy) {
+@if (!isBusy()) {
   <div class="progressSpacer">&nbsp;</div>
 }
 
 
 <mat-toolbar class="apiToolbar">
   <nav class="breadcrumb-container">
-    @for (link of navPaths; track link; let i = $index) {
+    @for (link of navPaths(); track link; let i = $index) {
       <a mat-button
          class="breadcrumb-link"
          matTooltip="{{link}}"
@@ -44,7 +44,7 @@
         }
         <span class="breadcrumb-text">{{getUrlShortName(link)}}</span>
       </a>
-      @if (i < navPaths.length - 1) {
+      @if (i < navPaths().length - 1) {
         <mat-icon class="breadcrumb-separator">chevron_right</mat-icon>
       }
     }
@@ -52,7 +52,7 @@
 
   <span class="spacer"></span>
 
-  @if (isSearchAvailable) {
+  @if (isSearchAvailable()) {
     <div class="search-box" [class.invalid]="search.queryError()">
       <mat-icon class="search-icon">search</mat-icon>
       <input #searchInput
@@ -121,8 +121,8 @@
     </mat-menu>
   }
 
-  @if (GeneralSettings.showRawTab) {
-    <mat-button-toggle-group class="view-toggle" [ngModel]="showRaw" (ngModelChange)="setShowRaw($event)" (click)="releaseToggleFocus($event)" hideSingleSelectionIndicator aria-label="View Mode">
+  @if (generalSettings().showRawTab) {
+    <mat-button-toggle-group class="view-toggle" [ngModel]="showRaw()" (ngModelChange)="setShowRaw($event)" (click)="releaseToggleFocus($event)" hideSingleSelectionIndicator aria-label="View Mode">
       <mat-button-toggle [value]="false">
         <mat-icon>grid_view</mat-icon>
         <span>UI</span>
@@ -135,12 +135,13 @@
   }
 </mat-toolbar>
 
-@if (GeneralSettings.showRawTab && showRaw) {
-  <app-raw-view class="rawContent" [rawObject]="rawResponse"></app-raw-view>
-} @else if (contentType && contentType.toLowerCase() !== MediaTypes.Siren.toLowerCase()) {
-  <app-non-siren-view [contentType]="contentType" [rawContent]="rawResponse"></app-non-siren-view>
+@let responseContentType = contentType();
+@if (generalSettings().showRawTab && showRaw()) {
+  <app-raw-view class="rawContent" [rawObject]="rawResponse()"></app-raw-view>
+} @else if (responseContentType && responseContentType.toLowerCase() !== MediaTypes.Siren.toLowerCase()) {
+  <app-non-siren-view [contentType]="responseContentType" [rawContent]="rawResponse()"></app-non-siren-view>
 } @else {
-  <app-entity-view [entity]="hto"></app-entity-view>
+  <app-entity-view [entity]="hto()"></app-entity-view>
 }
 
-<app-page-navigation [scrollOnly]="GeneralSettings.showRawTab && showRaw"></app-page-navigation>
+<app-page-navigation [scrollOnly]="generalSettings().showRawTab && showRaw()"></app-page-navigation>

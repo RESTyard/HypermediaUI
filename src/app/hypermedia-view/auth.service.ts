@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, lastValueFrom } from 'rxjs';
+import { lastValueFrom } from 'rxjs';
 import { Result, Success, Failure, isSuccess } from 'fnxt/result';
 import { BffOriginsService } from './bff-origins.service';
 
@@ -15,7 +15,8 @@ export class AuthService {
   private bffOrigins = inject(BffOriginsService);
   private readonly sessionProbes = new Map<string, Promise<Result<BffSession, string>>>();
 
-  readonly userName$ = new BehaviorSubject<string | undefined>(undefined);
+  private readonly userNameState = signal<string | undefined>(undefined);
+  readonly userName = this.userNameState.asReadonly();
 
   async getSession(entryPoint: string): Promise<Result<BffSession, string>> {
     try {
@@ -28,7 +29,7 @@ export class AuthService {
       }
 
       this.bffOrigins.add(entryPoint);
-      this.userName$.next(session.isAuthenticated ? session.name : undefined);
+      this.userNameState.set(session.isAuthenticated ? session.name : undefined);
       return Success(session);
     } catch {
       return Failure('The backend does not support the BFF session endpoint.');
