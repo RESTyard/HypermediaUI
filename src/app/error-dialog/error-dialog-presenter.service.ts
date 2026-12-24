@@ -40,17 +40,17 @@ export class ErrorDialogPresenter {
 
   open(title: string, message: string, color: ThemePalette = 'warn') {
     this.modal = this.viewContainer.createComponent(ErrorModalDialogComponent);
-    this.modal.instance.title = title;
-    this.modal.instance.message = message;
-    this.modal.instance.color = color;
+    this.modal.setInput('title', title);
+    this.modal.setInput('message', message);
+    this.modal.setInput('color', color);
 
     this.HookUpSignals();
   }
 
   openProblemDetails(problemDetailsError: ProblemDetailsError, color: ThemePalette = 'warn') {
     this.modal = this.viewContainer.createComponent(ErrorModalDialogComponent);
-    this.modal.instance.problemDetailsError = problemDetailsError;
-    this.modal.instance.color = color;
+    this.modal.setInput('problemDetailsError', problemDetailsError);
+    this.modal.setInput('color', color);
 
     this.HookUpSignals();
   }
