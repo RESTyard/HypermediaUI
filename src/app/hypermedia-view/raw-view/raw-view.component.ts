@@ -1,4 +1,4 @@
-import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClipboardService } from 'ngx-clipboard';
 import { EntitySearchService } from '../search/entity-search.service';
@@ -11,18 +11,19 @@ const defaultDepth = 2;
     selector: 'app-raw-view',
     templateUrl: './raw-view.component.html',
     styleUrls: ['./raw-view.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RawViewComponent {
   private clipboardService = inject(ClipboardService);
   protected search = inject(EntitySearchService);
 
-  @Input() rawObject: any;
+  public readonly rawObject = input<object>();
 
-  expand: boolean = true;
+  private readonly expandState = signal(true);
+  public readonly expand = this.expandState.asReadonly();
   // -1 opens all levels; the full tree renders slowly for large entities
-  depth: number = defaultDepth;
+  private readonly depthState = signal(defaultDepth);
+  public readonly depth = this.depthState.asReadonly();
 
   constructor() {
     inject(EmbeddedNavigationService).expandAllRequests
@@ -31,20 +32,20 @@ export class RawViewComponent {
   }
 
   copyToClipBoard() {
-    this.clipboardService.copyFromContent(JSON.stringify(this.rawObject, null, 2));
+    this.clipboardService.copyFromContent(JSON.stringify(this.rawObject(), null, 2));
   }
 
   onExpand() {
-    this.expand = true;
-    this.depth = -1;
+    this.expandState.set(true);
+    this.depthState.set(-1);
   }
 
   onDefaultDepth() {
-    this.expand = true;
-    this.depth = defaultDepth;
+    this.expandState.set(true);
+    this.depthState.set(defaultDepth);
   }
 
   onCollapse() {
-    this.expand = false;
+    this.expandState.set(false);
   }
 }
