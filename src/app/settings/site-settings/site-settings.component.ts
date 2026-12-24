@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, computed, DestroyRef, ElementRef, input, OnInit, output, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatExpansionPanel } from '@angular/material/expansion';
-import { AbstractControl, FormBuilder, FormControl, FormGroup } from '@angular/forms';
+import { MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription } from '@angular/material/expansion';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { AppSettings, HeaderSetting, SiteSetting } from '../app-settings';
 import { Store } from '@ngrx/store';
@@ -16,12 +16,15 @@ import {
   updateSiteUrl,
 } from 'src/app/store/appsettings.actions';
 import { siteHostValidator } from './site-host.validator';
+import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatFormField, MatLabel, MatInput, MatError } from '@angular/material/input';
 
 @Component({
     selector: 'app-site-settings',
     templateUrl: './site-settings.component.html',
     styleUrls: ['./site-settings.component.scss'],
-    standalone: false
+    imports: [MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatIcon, MatExpansionPanelDescription, MatTooltip, MatFormField, MatLabel, MatInput, ReactiveFormsModule, MatError]
 })
 export class SiteSettingsComponent implements OnInit {
   private formBuilder = inject(FormBuilder);

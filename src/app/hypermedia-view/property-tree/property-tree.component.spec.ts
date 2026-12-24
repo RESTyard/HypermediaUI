@@ -10,7 +10,7 @@ describe('PropertyTreeComponent', () => {
   ];
 
   function createComponent() {
-    TestBed.configureTestingModule({ declarations: [PropertyTreeComponent] });
+    TestBed.configureTestingModule({ imports: [PropertyTreeComponent] });
     TestBed.overrideComponent(PropertyTreeComponent, { set: { template: '' } });
     const search = TestBed.inject(EntitySearchService);
     const entity = new SirenClientObject();

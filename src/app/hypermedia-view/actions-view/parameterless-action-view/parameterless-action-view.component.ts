@@ -9,12 +9,20 @@ import {AppConfig} from 'src/app.config.service';
 import {AppSettings} from "../../../settings/app-settings";
 import {selectEffectiveGeneralSettings} from "../../../store/selectors";
 import {Store} from "@ngrx/store";
+import { MatCard } from '@angular/material/card';
+import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { SearchHighlightComponent } from '../../search/search-highlight.component';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatMenuTrigger, MatMenu } from '@angular/material/menu';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { ProblemDetailsViewComponent } from '../../../error-dialog/problem-details-view/problem-details-view.component';
 
 @Component({
     selector: 'app-parameterless-action-view',
     templateUrl: './parameterless-action-view.component.html',
     styleUrls: ['./parameterless-action-view.component.scss'],
-    standalone: false
+    imports: [MatCard, MatButton, MatIcon, SearchHighlightComponent, MatTooltip, MatMenuTrigger, MatProgressSpinner, MatMenu, ProblemDetailsViewComponent]
 })
 export class ParameterlessActionViewComponent {
   private hypermediaClientService = inject(HypermediaClientService);

@@ -36,18 +36,17 @@ describe('AppComponent', () => {
     localStorage.setItem(SettingsService.AppSettingsKey, JSON.stringify(settings));
 
     await TestBed.configureTestingModule({
-      declarations: [AppComponent],
-      imports: [RouterModule, FirstTestPage, SecondTestPage, DynamicTestError, importStore()],
-      providers: [
+    imports: [RouterModule, FirstTestPage, SecondTestPage, DynamicTestError, importStore(), AppComponent],
+    providers: [
         ErrorDialogContainerProvider,
         SettingsService,
         provideRouter([
-          { path: '', component: FirstTestPage },
-          { path: 'second', component: SecondTestPage }
+            { path: '', component: FirstTestPage },
+            { path: 'second', component: SecondTestPage }
         ]),
         provideZonelessChangeDetection()
-      ]
-    }).compileComponents();
+    ]
+}).compileComponents();
     fixture = TestBed.createComponent(AppComponent);
     fixture.autoDetectChanges();
     await TestBed.inject(Router).navigateByUrl('/');

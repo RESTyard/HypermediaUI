@@ -18,10 +18,7 @@ describe('ParameterActionComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        ParameterActionComponent
-      ],
-      imports: [
+    imports: [
         importStore(),
         MatMenu,
         MatExpansionPanel,
@@ -30,14 +27,15 @@ describe('ParameterActionComponent', () => {
         MatIcon,
         MatExpansionPanelDescription,
         MatButtonModule,
-      ],
-      providers: [
+        ParameterActionComponent,
+    ],
+    providers: [
         provideHypermediaClientServiceMock(),
         { provide: MatDialog, useValue: {} },
         { provide: AppConfigService, useValue: { actionPopupWarningConfigurations: [] } },
         { provide: FormlyJsonschema, useValue: { toFieldConfig: () => ({}) } },
-      ],
-    })
+    ],
+})
     .compileComponents();
   });
 

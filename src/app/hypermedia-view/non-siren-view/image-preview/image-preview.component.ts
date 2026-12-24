@@ -2,10 +2,9 @@ import { Component, input, effect, signal, inject } from '@angular/core';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 
 @Component({
-  selector: 'app-image-preview',
-  templateUrl: './image-preview.component.html',
-  styleUrl: './image-preview.component.css',
-  standalone: false
+    selector: 'app-image-preview',
+    templateUrl: './image-preview.component.html',
+    styleUrl: './image-preview.component.css'
 })
 export class ImagePreviewComponent {
   private sanitizer = inject(DomSanitizer);

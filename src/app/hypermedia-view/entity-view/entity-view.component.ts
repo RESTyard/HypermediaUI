@@ -1,16 +1,21 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, forwardRef, inject, input } from '@angular/core';
 import { SirenClientObject } from '../siren-parser/siren-client-object';
 import { AppSettings } from 'src/app/settings/app-settings';
 import { Store } from '@ngrx/store';
 import { selectEffectiveGeneralSettings } from 'src/app/store/selectors';
 import { AppConfig } from 'src/app.config.service';
 import { entityClassesTarget, entityTitleTarget, rootEntityKey } from '../search/entity-search';
+import { SearchHighlightComponent } from '../search/search-highlight.component';
+import { PropertyTreeComponent } from '../property-tree/property-tree.component';
+import { LinkViewComponent } from '../link-view/link-view.component';
+import { ActionsViewComponent } from '../actions-view/actions-view.component';
+import { EmbeddedEntityViewComponent } from '../embedded-entity-view/embedded-entity-view.component';
 
 @Component({
     selector: 'app-entity-view',
     templateUrl: './entity-view.component.html',
     styleUrls: ['./entity-view.component.scss'],
-    standalone: false
+    imports: [SearchHighlightComponent, PropertyTreeComponent, LinkViewComponent, ActionsViewComponent, forwardRef(() => EmbeddedEntityViewComponent)]
 })
 export class EntityViewComponent {
   private store = inject<Store<{

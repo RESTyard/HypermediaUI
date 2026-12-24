@@ -22,19 +22,17 @@ describe('MainPageComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        MainPageComponent
-      ],
-      imports: [
+    imports: [
         importStore(),
         MatToolbarModule, MatInputModule, MatIconModule, MatButtonModule, ReactiveFormsModule, SettingsModule,
-      ],
-      providers: [
+        MainPageComponent,
+    ],
+    providers: [
         provideHypermediaClientServiceMock(),
         provideZonelessChangeDetection(),
         { provide: SettingsService, useValue: {} },
-      ],
-    })
+    ],
+})
     .compileComponents();
   });
 

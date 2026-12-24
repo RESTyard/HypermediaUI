@@ -1,18 +1,23 @@
 import { HypermediaClientService } from '../hypermedia-view/hypermedia-client.service';
 import { Component, input, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, Validators } from '@angular/forms';
+import { FormControl, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { AppConfig } from 'src/app.config.service';
 import { Store } from '@ngrx/store';
 import { CurrentEntryPoint } from '../store/entrypoint.reducer';
 import { redirectToHuiPage } from '../utils/redirect';
 import { ApiPath } from '../hypermedia-view/api-path';
+import { MatToolbar } from '@angular/material/toolbar';
+import { MatIcon } from '@angular/material/icon';
+import { SettingsMenuComponent } from '../settings/settings-menu/settings-menu.component';
+import { MatFormField, MatInput, MatHint, MatError, MatSuffix } from '@angular/material/input';
+import { MatIconButton, MatButton } from '@angular/material/button';
 
 @Component({
     selector: 'app-main-page',
     templateUrl: './main-page.component.html',
     styleUrls: ['./main-page.component.scss'],
-    standalone: false
+    imports: [MatToolbar, MatIcon, SettingsMenuComponent, ReactiveFormsModule, FormsModule, MatFormField, MatInput, MatHint, MatError, MatIconButton, MatSuffix, MatButton]
 })
 export class MainPageComponent {
   private hypermediaClientService = inject(HypermediaClientService);

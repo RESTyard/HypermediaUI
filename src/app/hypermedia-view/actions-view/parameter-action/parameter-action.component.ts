@@ -5,8 +5,8 @@ import {
   HypermediaClientService,
 } from '../../hypermedia-client.service';
 import { HypermediaAction } from '../../siren-parser/hypermedia-action';
-import { FormlyFieldConfig, FormlyFormBuilder } from '@ngx-formly/core';
-import { FormGroup } from '@angular/forms';
+import { FormlyFieldConfig, FormlyFormBuilder, FormlyModule } from '@ngx-formly/core';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { FormlyJsonschema } from '@ngx-formly/core/json-schema';
 import { getIconForHttpMethod } from '../../icon-mapping';
 import { MatDialog } from '@angular/material/dialog';
@@ -16,13 +16,21 @@ import {Store} from "@ngrx/store";
 import {AppSettings} from "../../../settings/app-settings";
 import {selectEffectiveGeneralSettings} from "../../../store/selectors";
 import {actionParameterValue, createActionFormlyFields, describeInvalidControls} from '../../formly-extensions';
+import { MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelContent } from '@angular/material/expansion';
+import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { SearchHighlightComponent } from '../../search/search-highlight.component';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatMenuTrigger, MatMenu } from '@angular/material/menu';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { ProblemDetailsViewComponent } from '../../../error-dialog/problem-details-view/problem-details-view.component';
 
 @Component({
     selector: 'app-parameter-action',
     templateUrl: './parameter-action.component.html',
     styleUrls: ['./parameter-action.component.scss'],
     providers: [FormlyFormBuilder],
-    standalone: false
+    imports: [MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatButton, MatIcon, SearchHighlightComponent, MatTooltip, MatExpansionPanelContent, ReactiveFormsModule, FormlyModule, MatMenuTrigger, MatProgressSpinner, MatMenu, ProblemDetailsViewComponent]
 })
 export class ParameterActionComponent {
   private hypermediaClientService = inject(HypermediaClientService);

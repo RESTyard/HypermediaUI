@@ -10,16 +10,14 @@ describe('EmbeddedEntityViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        EmbeddedEntityViewComponent
-      ],
-      imports: [
+    imports: [
         importStore(),
-      ],
-      providers: [
+        EmbeddedEntityViewComponent,
+    ],
+    providers: [
         provideHypermediaClientServiceMock(),
-      ],
-    })
+    ],
+})
     .compileComponents();
   });
 

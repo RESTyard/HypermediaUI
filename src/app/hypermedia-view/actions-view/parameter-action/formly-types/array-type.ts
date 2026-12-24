@@ -1,5 +1,9 @@
 import { Component } from '@angular/core';
-import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
+import { FieldArrayType, FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
+import { MatCard, MatCardHeader, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIconButton } from '@angular/material/button';
 
 @Component({
     selector: 'formly-array-type',
@@ -55,7 +59,7 @@ import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
       </mat-card>
     </div>`,
     styleUrls: ['./array-type.scss'],
-    standalone: false
+    imports: [MatCard, MatCardHeader, MatIcon, MatTooltip, MatCardTitle, FormlyModule, MatCardContent, MatIconButton]
 })
 export class ArrayTypeComponent extends FieldArrayType {
   // an unset array is sent as null, an empty one as []

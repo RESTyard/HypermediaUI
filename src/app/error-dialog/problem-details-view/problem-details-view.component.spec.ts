@@ -15,17 +15,17 @@ describe('ProblemDetailsViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ProblemDetailsViewComponent],
-      imports: [
+    imports: [
         MatButtonModule,
         MatCardModule,
         MatDividerModule,
         MatIconModule,
         MatTooltipModule,
         ClipboardModule,
-        NgxJsonViewerModule
-      ]
-    }).compileComponents();
+        NgxJsonViewerModule,
+        ProblemDetailsViewComponent
+    ]
+}).compileComponents();
   });
 
   beforeEach(() => {

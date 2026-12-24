@@ -8,8 +8,8 @@ describe('ActionViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ ActionsViewComponent ]
-    })
+    imports: [ActionsViewComponent]
+})
     .compileComponents();
   });
 

@@ -18,10 +18,7 @@ describe('ParameterlessActionViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        ParameterlessActionViewComponent
-      ],
-      imports: [
+    imports: [
         importStore(),
         MatCard,
         MatIcon,
@@ -29,13 +26,14 @@ describe('ParameterlessActionViewComponent', () => {
         MatExpansionPanel,
         MatExpansionPanelDescription,
         MatButtonModule,
-      ],
-      providers: [
+        ParameterlessActionViewComponent,
+    ],
+    providers: [
         provideHypermediaClientServiceMock(),
         { provide: MatDialog, useValue: {} },
         { provide: AppConfigService, useValue: { actionPopupWarningConfigurations: [] } },
-      ],
-    })
+    ],
+})
     .compileComponents();
   });
 

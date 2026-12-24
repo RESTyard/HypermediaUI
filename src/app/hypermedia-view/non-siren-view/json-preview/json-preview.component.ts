@@ -1,10 +1,11 @@
 import { Component, effect, input, signal } from '@angular/core';
+import { RawViewComponent } from '../../raw-view/raw-view.component';
 
 @Component({
-  selector: 'app-json-preview',
-  templateUrl: './json-preview.component.html',
-  styleUrl: './json-preview.component.css',
-  standalone: false
+    selector: 'app-json-preview',
+    templateUrl: './json-preview.component.html',
+    styleUrl: './json-preview.component.css',
+    imports: [RawViewComponent]
 })
 export class JsonPreviewComponent {
   public readonly blob = input<Blob | unknown | undefined>();

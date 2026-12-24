@@ -1,6 +1,6 @@
-import { Component, input, computed, effect, inject, viewChildren } from '@angular/core';
+import { Component, forwardRef, input, computed, effect, inject, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatExpansionPanel } from '@angular/material/expansion';
+import { MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelDescription, MatExpansionPanelContent } from '@angular/material/expansion';
 import { EmbeddedLinkEntity } from '../siren-parser/embedded-link-entity';
 import { EmbeddedEntity } from '../siren-parser/embedded-entity';
 import { getDisplayTextForRelation } from '../display-text-mapping';
@@ -19,12 +19,19 @@ import {
   embeddedLinkEntityTarget,
   rootEntityKey,
 } from '../search/entity-search';
+import { MatIconButton, MatButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { MatChipSet, MatChip, MatChipAvatar } from '@angular/material/chips';
+import { SearchHighlightComponent } from '../search/search-highlight.component';
+import { EntityViewComponent } from '../entity-view/entity-view.component';
+import { MatCard } from '@angular/material/card';
 
 @Component({
     selector: 'app-embedded-entity-view',
     templateUrl: './embedded-entity-view.component.html',
     styleUrls: ['./embedded-entity-view.component.scss'],
-    standalone: false
+    imports: [MatIconButton, MatTooltip, MatIcon, MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatChipSet, MatChip, MatChipAvatar, SearchHighlightComponent, MatExpansionPanelDescription, MatExpansionPanelContent, forwardRef(() => EntityViewComponent), MatCard, MatButton]
 })
 export class EmbeddedEntityViewComponent {
   private hypermediaClient = inject(HypermediaClientService);

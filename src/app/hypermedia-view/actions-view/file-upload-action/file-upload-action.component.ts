@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, DestroyRef, effect, input, inject, signal, untracked } from '@angular/core';
 import {HypermediaAction} from '../../siren-parser/hypermedia-action';
-import {FileInputValue} from '@ngx-dropzone/cdk';
+import { FileInputValue, DropzoneComponent, FileInputDirective } from '@ngx-dropzone/cdk';
 import {ActionResults, HypermediaClientService} from '../../hypermedia-client.service';
 import {ProblemDetailsError} from '../../../error-dialog/problem-details-error';
 import {MatSnackBar} from '@angular/material/snack-bar';
@@ -12,11 +12,19 @@ import { FileSizePipe } from 'src/app/common/pipes/file-size.pipe';
 import {Store} from "@ngrx/store";
 import {AppSettings} from "../../../settings/app-settings";
 import {selectEffectiveGeneralSettings} from "../../../store/selectors";
-import { FormGroup } from '@angular/forms';
-import { FormlyFieldConfig, FormlyFormBuilder } from '@ngx-formly/core';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormlyFieldConfig, FormlyFormBuilder, FormlyModule } from '@ngx-formly/core';
 import { FormlyJsonschema } from '@ngx-formly/core/json-schema';
 import { getIconForMimeType } from '../../mime-type-icon-mapping';
 import {actionParameterValue, createActionFormlyFields, describeInvalidControls} from '../../formly-extensions';
+import { MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatExpansionPanelContent } from '@angular/material/expansion';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { SearchHighlightComponent } from '../../search/search-highlight.component';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatMenuTrigger, MatMenu } from '@angular/material/menu';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { ProblemDetailsViewComponent } from '../../../error-dialog/problem-details-view/problem-details-view.component';
 
 @Component({
     selector: 'app-file-upload-action',
@@ -24,7 +32,7 @@ import {actionParameterValue, createActionFormlyFields, describeInvalidControls}
     styleUrls: ['./file-upload-action.component.scss'],
     // Field types such as arrays need this component's view context during preparation.
     providers: [FormlyFormBuilder],
-    standalone: false
+    imports: [MatExpansionPanel, MatExpansionPanelHeader, MatExpansionPanelTitle, MatButton, MatIcon, SearchHighlightComponent, MatTooltip, MatExpansionPanelContent, ReactiveFormsModule, FormlyModule, DropzoneComponent, FileInputDirective, MatIconButton, MatMenuTrigger, MatProgressSpinner, MatMenu, ProblemDetailsViewComponent, FileSizePipe]
 })
 export class FileUploadActionComponent {
   private hypermediaClientService = inject(HypermediaClientService);

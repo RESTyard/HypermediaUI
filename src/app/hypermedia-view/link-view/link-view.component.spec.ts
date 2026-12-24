@@ -18,20 +18,19 @@ describe('LinkViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        LinkViewComponent
-      ],
-      imports: [
+    imports: [
         importStore(),
         MatButtonModule,
         MatIconModule,
         MatMenuModule,
         MatTooltipModule,
-        MatDividerModule],
-      providers: [
+        MatDividerModule,
+        LinkViewComponent
+    ],
+    providers: [
         provideHypermediaClientServiceMock(),
-      ],
-    })
+    ],
+})
     .compileComponents();
   });
 

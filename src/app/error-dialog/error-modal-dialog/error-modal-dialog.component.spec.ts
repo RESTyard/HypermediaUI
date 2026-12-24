@@ -24,13 +24,12 @@ class ErrorModalTestHost {
 
 async function configureTests() {
   await TestBed.configureTestingModule({
-    declarations: [ErrorModalDialogComponent, ProblemDetailsViewComponent],
     imports: [ErrorModalTestHost, MatCardModule, MatButtonModule, MatIconModule,
-      MatDividerModule, MatTooltipModule, ClipboardModule, NgxJsonViewerModule, importStore()],
+        MatDividerModule, MatTooltipModule, ClipboardModule, NgxJsonViewerModule, importStore(), ErrorModalDialogComponent, ProblemDetailsViewComponent],
     providers: [ErrorDialogPresenter, ErrorDialogContainerProvider, GlobalNavigationEvents,
-      { provide: AuthService, useValue: { redirectToLogoutIfSessionSupported: async () => false } },
-      provideZonelessChangeDetection()]
-  }).compileComponents();
+        { provide: AuthService, useValue: { redirectToLogoutIfSessionSupported: async () => false } },
+        provideZonelessChangeDetection()]
+}).compileComponents();
 }
 
 describe('ErrorModalDialogComponent', () => {

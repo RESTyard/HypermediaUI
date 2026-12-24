@@ -40,10 +40,7 @@ describe('HypermediaControlComponent', () => {
     authUserName = signal<string | undefined>(undefined);
     queryParams = new ReplaySubject<Params>(1);
     await TestBed.configureTestingModule({
-      declarations: [
-        HypermediaControlComponent
-      ],
-      imports: [
+    imports: [
         importStore(),
         MatToolbarModule,
         MatIconModule,
@@ -53,20 +50,21 @@ describe('HypermediaControlComponent', () => {
         MatTooltipModule,
         MatMenuModule,
         MatDividerModule,
-      ],
-      providers: [
+        HypermediaControlComponent,
+    ],
+    providers: [
         provideHypermediaClientServiceMock(),
         SettingsService,
         {
-          provide: ActivatedRoute,
-          useValue: {
-            queryParams,
-          },
+            provide: ActivatedRoute,
+            useValue: {
+                queryParams,
+            },
         } as ValueProvider,
         GlobalNavigationEvents,
         { provide: AuthService, useValue: { userName: authUserName, redirectToLogoutIfSessionSupported: async () => false } },
-      ],
-    })
+    ],
+})
     .compileComponents();
   });
 

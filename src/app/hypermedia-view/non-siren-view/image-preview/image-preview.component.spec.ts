@@ -7,9 +7,9 @@ describe('ImagePreviewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ImagePreviewComponent],
-      providers: [provideZonelessChangeDetection()]
-    }).compileComponents();
+    imports: [ImagePreviewComponent],
+    providers: [provideZonelessChangeDetection()]
+}).compileComponents();
     fixture = TestBed.createComponent(ImagePreviewComponent);
     fixture.autoDetectChanges();
     await fixture.whenStable();

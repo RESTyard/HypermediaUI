@@ -2,34 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NonSirenViewComponent } from './non-siren-view.component';
 import { provideHypermediaClientServiceMock } from '../../test/HypermediaClientServiceMock';
 import { MatIconModule } from '@angular/material/icon';
-import { Component, Input } from '@angular/core';
-
-@Component({
-  selector: 'app-image-preview',
-  template: '',
-  standalone: false
-})
-class MockImagePreviewComponent {
-  @Input() blob: any;
-}
-
-@Component({
-  selector: 'app-text-preview',
-  template: '',
-  standalone: false
-})
-class MockTextPreviewComponent {
-  @Input() blob: any;
-}
-
-@Component({
-  selector: 'app-json-preview',
-  template: '',
-  standalone: false
-})
-class MockJsonPreviewComponent {
-  @Input() blob: any;
-}
 
 describe('NonSirenViewComponent', () => {
   let component: NonSirenViewComponent;
@@ -37,17 +9,11 @@ describe('NonSirenViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        NonSirenViewComponent,
-        MockImagePreviewComponent,
-        MockTextPreviewComponent,
-        MockJsonPreviewComponent
-      ],
-      imports: [MatIconModule],
-      providers: [
+    imports: [MatIconModule, NonSirenViewComponent],
+    providers: [
         provideHypermediaClientServiceMock()
-      ]
-    })
+    ]
+})
     .compileComponents();
 
     fixture = TestBed.createComponent(NonSirenViewComponent);

@@ -1,4 +1,4 @@
-import { ApplicationRef, NO_ERRORS_SCHEMA, provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
 
@@ -10,6 +10,7 @@ import { AppConfig } from 'src/app.config.service';
 import { GeneralSettings } from 'src/app/settings/app-settings';
 import { SirenClientObject } from '../siren-parser/siren-client-object';
 import { SearchHighlightComponent } from '../search/search-highlight.component';
+import { provideHypermediaClientServiceMock } from '../../test/HypermediaClientServiceMock';
 
 describe('EntityViewComponent', () => {
   let component: EntityViewComponent;
@@ -17,19 +18,16 @@ describe('EntityViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
+    imports: [
+        importStore(),
         EntityViewComponent,
         SearchHighlightComponent,
-      ],
-      imports: [
-        importStore(),
-      ],
-      providers: [
-        provideZonelessChangeDetection()
-      ],
-      // Nested link/action/property views are outside this component's isolated tests.
-      schemas: [NO_ERRORS_SCHEMA]
-    })
+    ],
+    providers: [
+        provideZonelessChangeDetection(),
+        provideHypermediaClientServiceMock()
+    ],
+})
     .compileComponents();
     const store = TestBed.inject(Store);
     store.dispatch(updateAppConfig({ newConfig: new AppConfig({ disableDeveloperControls: false }) }));

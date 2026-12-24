@@ -18,23 +18,23 @@ class FormlyBuildHostComponent {
 describe('createActionFormlyFields', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [ArrayTypeComponent],
-      imports: [
+    imports: [
         FormlyBuildHostComponent,
         FormlyModule.forRoot({
-          extensions: [{name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension}],
-          // the app's custom components are not needed to build the form controls
-          types: [
-            {name: 'null', extends: 'input'},
-            {name: 'object', extends: 'formly-group'},
-            {name: 'multischema', extends: 'formly-group'},
-            {name: 'array', component: ArrayTypeComponent},
-            {name: 'date', extends: 'input'},
-          ],
+            extensions: [{ name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension }],
+            // the app's custom components are not needed to build the form controls
+            types: [
+                { name: 'null', extends: 'input' },
+                { name: 'object', extends: 'formly-group' },
+                { name: 'multischema', extends: 'formly-group' },
+                { name: 'array', component: ArrayTypeComponent },
+                { name: 'date', extends: 'input' },
+            ],
         }),
         FormlyMaterialModule,
-      ],
-    });
+        ArrayTypeComponent,
+    ],
+});
   });
 
   const enumValues = ['Running', 'Stopped'];

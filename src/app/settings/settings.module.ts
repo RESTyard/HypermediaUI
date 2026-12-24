@@ -24,39 +24,37 @@ import {MatListModule} from '@angular/material/list';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 @NgModule({
-  declarations: [
-    SiteSettingsComponent,
-    SettingsMenuComponent,
-    SiteSettingsPageComponent,
-    SettingsViewComponent,
-    GeneralSettingsPageComponent
-  ],
-  imports: [
-    CommonModule,
-    MatCardModule,
-    MatSelectModule,
-    MatInputModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    ReactiveFormsModule,
-    MatIconModule,
-    MatDialogModule,
-    MatSnackBarModule,
-    MatMenuModule,
-    MatDividerModule,
-    MatExpansionModule,
-    MatIconModule,
-    MatTabsModule,
-    MatSlideToggleModule,
-    MatListModule,
-    MatTooltipModule,
-  ],
-  exports: [
-    SettingsMenuComponent
-  ],
-  providers: [
-    SettingsService,
-    {provide: MAT_SNACK_BAR_DEFAULT_OPTIONS, useValue: {duration: 4000}},
-  ]
+    imports: [
+        CommonModule,
+        MatCardModule,
+        MatSelectModule,
+        MatInputModule,
+        MatButtonModule,
+        MatFormFieldModule,
+        ReactiveFormsModule,
+        MatIconModule,
+        MatDialogModule,
+        MatSnackBarModule,
+        MatMenuModule,
+        MatDividerModule,
+        MatExpansionModule,
+        MatIconModule,
+        MatTabsModule,
+        MatSlideToggleModule,
+        MatListModule,
+        MatTooltipModule,
+        SiteSettingsComponent,
+        SettingsMenuComponent,
+        SiteSettingsPageComponent,
+        SettingsViewComponent,
+        GeneralSettingsPageComponent,
+    ],
+    exports: [
+        SettingsMenuComponent
+    ],
+    providers: [
+        SettingsService,
+        { provide: MAT_SNACK_BAR_DEFAULT_OPTIONS, useValue: { duration: 4000 } },
+    ]
 })
 export class SettingsModule { }

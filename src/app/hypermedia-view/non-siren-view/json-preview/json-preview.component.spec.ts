@@ -14,10 +14,9 @@ describe('JsonPreviewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [JsonPreviewComponent, RawViewComponent],
-      imports: [MatButtonModule, MatIconModule, MatTooltipModule, ClipboardModule, NgxJsonViewerModule],
-      providers: [provideZonelessChangeDetection()]
-    }).compileComponents();
+    imports: [MatButtonModule, MatIconModule, MatTooltipModule, ClipboardModule, NgxJsonViewerModule, JsonPreviewComponent, RawViewComponent],
+    providers: [provideZonelessChangeDetection()]
+}).compileComponents();
     fixture = TestBed.createComponent(JsonPreviewComponent);
     fixture.autoDetectChanges();
   });

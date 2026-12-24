@@ -7,6 +7,9 @@ import yaml from 'highlight.js/lib/languages/yaml';
 import ini from 'highlight.js/lib/languages/ini';
 import json from 'highlight.js/lib/languages/json';
 import plaintext from 'highlight.js/lib/languages/plaintext';
+import { MatButton } from '@angular/material/button';
+import { MatMenuTrigger, MatMenu, MatMenuItem } from '@angular/material/menu';
+import { MatIcon } from '@angular/material/icon';
 
 hljs.registerLanguage('markdown', markdown);
 hljs.registerLanguage('xml', xml);
@@ -16,10 +19,10 @@ hljs.registerLanguage('json', json);
 hljs.registerLanguage('plaintext', plaintext);
 
 @Component({
-  selector: 'app-text-preview',
-  templateUrl: './text-preview.component.html',
-  styleUrl: './text-preview.component.css',
-  standalone: false
+    selector: 'app-text-preview',
+    templateUrl: './text-preview.component.html',
+    styleUrl: './text-preview.component.css',
+    imports: [MatButton, MatMenuTrigger, MatIcon, MatMenu, MatMenuItem]
 })
 export class TextPreviewComponent {
   private readonly sanitizer = inject(DomSanitizer);

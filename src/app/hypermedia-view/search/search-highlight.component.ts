@@ -5,13 +5,12 @@ import { splitByRanges, TextSegment } from './search-matcher';
 
 /** Renders a text and marks the search matches in it, if the field is a search hit. */
 @Component({
-  selector: 'app-search-highlight',
-  template: `@for (segment of segments(); track $index) {@if (segment.isMatch) {<mark class="search-mark" [class.current]="isCurrent()">{{segment.text}}</mark>} @else {<ng-container>{{segment.text}}</ng-container>}}`,
-  styles: `
+    selector: 'app-search-highlight',
+    template: `@for (segment of segments(); track $index) {@if (segment.isMatch) {<mark class="search-mark" [class.current]="isCurrent()">{{segment.text}}</mark>} @else {<ng-container>{{segment.text}}</ng-container>}}`,
+    styles: `
     .search-mark { background-color: #fff176; color: inherit; padding: 0; border-radius: 2px; }
     .search-mark.current { background-color: #ff9800; }
-  `,
-  standalone: false
+  `
 })
 export class SearchHighlightComponent {
   private search = inject(EntitySearchService);

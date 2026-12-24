@@ -1,18 +1,20 @@
 import { ChangeDetectorRef, Component, DestroyRef, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, Validators } from '@angular/forms';
+import { FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AppSettings } from '../app-settings';
 import { Store } from '@ngrx/store';
 import { updateGeneralAppSettings } from 'src/app/store/appsettings.actions';
 import { SettingsService } from '../services/settings.service';
 import { AppConfig } from 'src/app.config.service';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatFormField, MatLabel, MatInput } from '@angular/material/input';
 
 @Component({
     selector: 'app-general-settings-page',
     templateUrl: './general-settings-page.component.html',
     styleUrls: ['./general-settings-page.component.scss'],
-    standalone: false
+    imports: [MatSlideToggle, ReactiveFormsModule, MatFormField, MatLabel, MatInput]
 })
 export class GeneralSettingsPageComponent {
   private readonly settingsService = inject(SettingsService);

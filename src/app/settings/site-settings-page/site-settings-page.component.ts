@@ -3,12 +3,14 @@ import { SiteSettingsComponent } from '../site-settings/site-settings.component'
 import { AppSettings, SiteSetting } from '../app-settings';
 import { Store } from '@ngrx/store';
 import { addSite, removeSite } from 'src/app/store/appsettings.actions';
+import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 
 @Component({
     selector: 'app-site-settings-page',
     templateUrl: './site-settings-page.component.html',
     styleUrls: ['./site-settings-page.component.scss'],
-    standalone: false
+    imports: [SiteSettingsComponent, MatButton, MatIcon]
 })
 export class SiteSettingsPageComponent {
   private store = inject<Store<{

@@ -17,7 +17,22 @@ import {EntitySearchService} from "../search/entity-search.service";
 import {SearchOptions} from "../search/entity-search";
 import {SettingsService} from "../../settings/services/settings.service";
 import {EmbeddedNavigationService} from "../page-navigation/embedded-navigation.service";
-import {keyHandlingElements} from "../page-navigation/page-navigation.component";
+import { keyHandlingElements, PageNavigationComponent } from "../page-navigation/page-navigation.component";
+import { MatToolbar } from '@angular/material/toolbar';
+import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+import { NgClass } from '@angular/common';
+import { SettingsMenuComponent } from '../../settings/settings-menu/settings-menu.component';
+import { MatIconButton, MatButton } from '@angular/material/button';
+import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatMenuTrigger, MatMenu } from '@angular/material/menu';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatDivider } from '@angular/material/list';
+import { MatButtonToggleGroup, MatButtonToggle } from '@angular/material/button-toggle';
+import { ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { RawViewComponent } from '../raw-view/raw-view.component';
+import { NonSirenViewComponent } from '../non-siren-view/non-siren-view.component';
+import { EntityViewComponent } from '../entity-view/entity-view.component';
 
 interface SearchOptionDefinition {
   key: keyof SearchOptions;
@@ -27,10 +42,10 @@ interface SearchOptionDefinition {
 }
 
 @Component({
-  selector: 'app-hypermedia-control',
-  templateUrl: './hypermedia-control.component.html',
-  styleUrls: ['./hypermedia-control.component.scss'],
-  standalone: false
+    selector: 'app-hypermedia-control',
+    templateUrl: './hypermedia-control.component.html',
+    styleUrls: ['./hypermedia-control.component.scss'],
+    imports: [MatToolbar, MatIcon, MatTooltip, NgClass, SettingsMenuComponent, MatIconButton, MatProgressBar, MatButton, MatMenuTrigger, MatMenu, MatSlideToggle, MatDivider, MatButtonToggleGroup, ReactiveFormsModule, FormsModule, MatButtonToggle, RawViewComponent, NonSirenViewComponent, EntityViewComponent, PageNavigationComponent]
 })
 export class HypermediaControlComponent {
   private hypermediaClient = inject(HypermediaClientService);

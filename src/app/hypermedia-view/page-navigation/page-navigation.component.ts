@@ -1,5 +1,8 @@
 import { Component, HostListener, input, inject } from '@angular/core';
 import { EmbeddedNavigationService } from './embedded-navigation.service';
+import { MatIcon } from '@angular/material/icon';
+import { MatIconButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
 
 // keys are left to elements that use them themselves, e.g. text fields, toggles and the property tree
 export const keyHandlingElements = [
@@ -12,10 +15,10 @@ export const keyHandlingElements = [
 const enterHandlingElements = 'button, a, [role="button"], mat-expansion-panel-header';
 
 @Component({
-  selector: 'app-page-navigation',
-  templateUrl: './page-navigation.component.html',
-  styleUrls: ['./page-navigation.component.scss'],
-  standalone: false
+    selector: 'app-page-navigation',
+    templateUrl: './page-navigation.component.html',
+    styleUrls: ['./page-navigation.component.scss'],
+    imports: [MatIcon, MatIconButton, MatTooltip]
 })
 export class PageNavigationComponent {
   protected navigation = inject(EmbeddedNavigationService);

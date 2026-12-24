@@ -17,10 +17,9 @@ describe('RawViewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [RawViewComponent],
-      imports: [MatButtonModule, MatIconModule, MatTooltipModule, ClipboardModule, NgxJsonViewerModule],
-      providers: [provideZonelessChangeDetection()]
-    })
+    imports: [MatButtonModule, MatIconModule, MatTooltipModule, ClipboardModule, NgxJsonViewerModule, RawViewComponent],
+    providers: [provideZonelessChangeDetection()]
+})
     .compileComponents();
   });
 

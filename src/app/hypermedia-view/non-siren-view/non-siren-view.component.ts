@@ -4,6 +4,9 @@ import { HypermediaClientService } from '../hypermedia-client.service';
 import { TextPreviewComponent } from './text-preview/text-preview.component';
 import { ImagePreviewComponent } from './image-preview/image-preview.component';
 import { JsonPreviewComponent } from './json-preview/json-preview.component';
+import { MatIcon } from '@angular/material/icon';
+import { MatButton } from '@angular/material/button';
+import { FileSizePipe } from '../../common/pipes/file-size.pipe';
 
 export enum PreviewType {
   None,
@@ -13,10 +16,10 @@ export enum PreviewType {
 }
 
 @Component({
-  selector: 'app-non-siren-view',
-  templateUrl: './non-siren-view.component.html',
-  styleUrl: './non-siren-view.component.css',
-  standalone: false
+    selector: 'app-non-siren-view',
+    templateUrl: './non-siren-view.component.html',
+    styleUrl: './non-siren-view.component.css',
+    imports: [MatIcon, MatButton, ImagePreviewComponent, TextPreviewComponent, JsonPreviewComponent, FileSizePipe]
 })
 export class NonSirenViewComponent {
   private hypermediaClient = inject(HypermediaClientService);

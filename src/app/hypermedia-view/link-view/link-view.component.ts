@@ -13,12 +13,18 @@ import {AppConfig} from "../../../app.config.service";
 import {selectEffectiveGeneralSettings} from "../../store/selectors";
 import {linkTarget, rootEntityKey} from "../search/entity-search";
 import {EntitySearchService} from "../search/entity-search.service";
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { SearchHighlightComponent } from '../search/search-highlight.component';
+import { MatMenuTrigger, MatMenu, MatMenuItem } from '@angular/material/menu';
+import { MatDivider } from '@angular/material/list';
 
 @Component({
     selector: 'app-link-view',
     templateUrl: './link-view.component.html',
     styleUrls: ['./link-view.component.scss'],
-    standalone: false
+    imports: [MatButton, MatTooltip, MatIcon, SearchHighlightComponent, MatMenuTrigger, MatMenu, MatIconButton, MatDivider, MatMenuItem]
 })
 export class LinkViewComponent {
   private hypermediaClient = inject(HypermediaClientService);

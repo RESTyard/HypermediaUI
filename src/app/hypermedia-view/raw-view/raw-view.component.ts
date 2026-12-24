@@ -3,6 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClipboardService } from 'ngx-clipboard';
 import { EntitySearchService } from '../search/entity-search.service';
 import { EmbeddedNavigationService } from '../page-navigation/embedded-navigation.service';
+import { MatIconButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { NgxJsonViewerModule } from 'ngx-json-viewer';
 
 // opens the root keys and their content, e.g. class and properties, but not deeper levels
 const defaultDepth = 2;
@@ -11,7 +15,7 @@ const defaultDepth = 2;
     selector: 'app-raw-view',
     templateUrl: './raw-view.component.html',
     styleUrls: ['./raw-view.component.scss'],
-    standalone: false
+    imports: [MatIconButton, MatTooltip, MatIcon, NgxJsonViewerModule]
 })
 export class RawViewComponent {
   private clipboardService = inject(ClipboardService);

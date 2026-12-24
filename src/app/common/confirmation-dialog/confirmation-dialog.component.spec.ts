@@ -22,10 +22,9 @@ describe('ConfirmationDialogComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ConfirmationDialogComponent],
-      imports: [ConfirmationDialogTestHost, MatDialogModule, MatButtonModule, NoopAnimationsModule],
-      providers: [provideZonelessChangeDetection()]
-    }).compileComponents();
+    imports: [ConfirmationDialogTestHost, MatDialogModule, MatButtonModule, NoopAnimationsModule, ConfirmationDialogComponent],
+    providers: [provideZonelessChangeDetection()]
+}).compileComponents();
     fixture = TestBed.createComponent(ConfirmationDialogTestHost);
     fixture.autoDetectChanges();
     dialog = TestBed.inject(MatDialog);

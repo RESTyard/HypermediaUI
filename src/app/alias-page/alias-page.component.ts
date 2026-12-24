@@ -5,7 +5,6 @@ import { AppConfig } from 'src/app.config.service';
 import { ActivatedRoute } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { Store } from '@ngrx/store';
-import { HypermediaViewModule } from "../hypermedia-view/hypermedia-view.module";
 import { combineLatest } from 'rxjs';
 import { CurrentEntryPoint } from '../store/entrypoint.reducer';
 import { ApiPath } from '../hypermedia-view/api-path';
@@ -13,7 +12,7 @@ import { redirectToHuiPage } from '../utils/redirect';
 
 @Component({
   selector: 'app-alias-page',
-  imports: [HypermediaViewModule, MatIconModule],
+  imports: [MatIconModule],
   templateUrl: './alias-page.component.html',
   styleUrl: './alias-page.component.css'
 })

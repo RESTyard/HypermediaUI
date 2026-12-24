@@ -11,10 +11,9 @@ describe('TextPreviewComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [TextPreviewComponent],
-      imports: [MatMenuModule, MatButtonModule, MatIconModule],
-      providers: [provideZonelessChangeDetection()]
-    }).compileComponents();
+    imports: [MatMenuModule, MatButtonModule, MatIconModule, TextPreviewComponent],
+    providers: [provideZonelessChangeDetection()]
+}).compileComponents();
 
     fixture = TestBed.createComponent(TextPreviewComponent);
     component = fixture.componentInstance;

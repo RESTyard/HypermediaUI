@@ -1,9 +1,14 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FlatTreeControl } from '@angular/cdk/tree';
-import { MatTreeFlatDataSource, MatTreeFlattener } from '@angular/material/tree';
+import { MatTreeFlatDataSource, MatTreeFlattener, MatTree, MatTreeNodeDef, MatTreeNode, MatTreeNodeToggle } from '@angular/material/tree';
 import { PropertyInfo, PropertyTypes } from '../siren-parser/property-info';
 import { EntitySearchService } from '../search/entity-search.service';
 import { getChildProperties, propertyTarget, rootEntityKey } from '../search/entity-search';
+import { MatIconButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { SearchHighlightComponent } from '../search/search-highlight.component';
+import { MatCheckbox } from '@angular/material/checkbox';
 
 interface PropertyFlatNode {
   expandable: boolean;
@@ -16,10 +21,10 @@ interface PropertyFlatNode {
 }
 
 @Component({
-  selector: 'app-property-tree',
-  templateUrl: './property-tree.component.html',
-  styleUrls: ['./property-tree.component.scss'],
-  standalone: false
+    selector: 'app-property-tree',
+    templateUrl: './property-tree.component.html',
+    styleUrls: ['./property-tree.component.scss'],
+    imports: [MatIconButton, MatTooltip, MatIcon, MatTree, MatTreeNodeDef, MatTreeNode, SearchHighlightComponent, MatCheckbox, MatTreeNodeToggle]
 })
 export class PropertyTreeComponent {
   protected search = inject(EntitySearchService);

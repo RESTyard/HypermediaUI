@@ -65,15 +65,7 @@ describe('FileUploadActionComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        FileUploadActionComponent,
-        ProblemDetailsViewComponent,
-        FileSizePipe,
-        ObjectTypeComponent,
-        ArrayTypeComponent,
-        BooleanTypeComponent,
-      ],
-      imports: [
+    imports: [
         importStore(),
         MatExpansionModule,
         MatIcon,
@@ -83,13 +75,13 @@ describe('FileUploadActionComponent', () => {
         FileInputDirective,
         ReactiveFormsModule,
         FormlyModule.forRoot({
-          types: [
-            {name: 'object', component: ObjectTypeComponent},
-            {name: 'array', component: ArrayTypeComponent},
-            {name: 'boolean', component: BooleanTypeComponent, wrappers: ['form-field']},
-          ],
-          extensions: [{name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension}],
-          validationMessages: [{name: 'required', message: 'This field is required'}],
+            types: [
+                { name: 'object', component: ObjectTypeComponent },
+                { name: 'array', component: ArrayTypeComponent },
+                { name: 'boolean', component: BooleanTypeComponent, wrappers: ['form-field'] },
+            ],
+            extensions: [{ name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension }],
+            validationMessages: [{ name: 'required', message: 'This field is required' }],
         }),
         FormlyMaterialModule,
         NoopAnimationsModule,
@@ -97,16 +89,22 @@ describe('FileUploadActionComponent', () => {
         MatProgressSpinnerModule,
         MatCardModule,
         MatCheckboxModule,
-      ],
-      providers: [
+        FileUploadActionComponent,
+        ProblemDetailsViewComponent,
+        FileSizePipe,
+        ObjectTypeComponent,
+        ArrayTypeComponent,
+        BooleanTypeComponent,
+    ],
+    providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideHypermediaClientServiceMock(),
         { provide: MatDialog, useValue: {} },
-        { provide: MatSnackBar, useValue: { open: () => {} } },
+        { provide: MatSnackBar, useValue: { open: () => { } } },
         { provide: AppConfigService, useValue: { actionPopupWarningConfigurations: [] } },
-      ],
-    })
+    ],
+})
     .compileComponents();
 
     fixture = TestBed.createComponent(FileUploadActionComponent);

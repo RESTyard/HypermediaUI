@@ -1,8 +1,9 @@
 import {Component, DestroyRef, inject, OnInit, signal, ViewEncapsulation} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import { FormlyFieldCheckbox } from '@ngx-formly/material/checkbox';
-import { FormlyFieldConfig } from '@ngx-formly/core';
-import { MAT_CHECKBOX_DEFAULT_OPTIONS } from '@angular/material/checkbox';
+import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
+import { MAT_CHECKBOX_DEFAULT_OPTIONS, MatCheckbox } from '@angular/material/checkbox';
+import { ReactiveFormsModule } from '@angular/forms';
 
 @Component({
     selector: 'boolean-type',
@@ -32,7 +33,7 @@ import { MAT_CHECKBOX_DEFAULT_OPTIONS } from '@angular/material/checkbox';
     encapsulation: ViewEncapsulation.None,
     // The custom two/three-state cycle owns the value; avoid Material toggling it before click().
     providers: [{ provide: MAT_CHECKBOX_DEFAULT_OPTIONS, useValue: { clickAction: 'noop' } }],
-    standalone: false
+    imports: [MatCheckbox, ReactiveFormsModule, FormlyModule]
 })
 export class BooleanTypeComponent extends FormlyFieldCheckbox implements OnInit {
   private readonly stateValue = signal(-1);
