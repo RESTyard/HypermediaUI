@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import hljs from 'highlight.js/lib/core';
 import markdown from 'highlight.js/lib/languages/markdown';
@@ -19,14 +19,13 @@ hljs.registerLanguage('plaintext', plaintext);
   selector: 'app-text-preview',
   templateUrl: './text-preview.component.html',
   styleUrl: './text-preview.component.css',
-  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class TextPreviewComponent implements OnChanges {
+export class TextPreviewComponent {
   private readonly sanitizer = inject(DomSanitizer);
 
-  @Input() blob: Blob | undefined;
-  @Input() contentType: string | undefined;
+  public readonly blob = input<Blob>();
+  public readonly contentType = input<string>();
 
   public static readonly supportedMimeTypes = new Set([
     'text/markdown',
@@ -60,77 +59,67 @@ export class TextPreviewComponent implements OnChanges {
     'application/octet-stream': 'plaintext'
   };
 
-  textContent: string | undefined;
-  highlightedHtml: SafeHtml | undefined;
-
-  forceTextRendering = false;
-  selectedLanguage: string | undefined;
-  languages: string[] = [];
+  private readonly textContentState = signal<string | undefined>(undefined);
+  public readonly textContent = this.textContentState.asReadonly();
+  private readonly readFailedState = signal(false);
+  private readonly forceTextRenderingState = signal(false);
+  public readonly forceTextRendering = this.forceTextRenderingState.asReadonly();
+  private readonly selectedLanguageState = signal<string | undefined>(undefined);
+  public readonly selectedLanguage = this.selectedLanguageState.asReadonly();
+  public readonly isOctetStream = computed(() => this.contentType()?.toLowerCase() === 'application/octet-stream');
+  private readonly language = computed(() => {
+    const mimeType = this.contentType() || this.blob()?.type;
+    return this.selectedLanguage() ?? TextPreviewComponent.mimeTypeToLanguage[mimeType?.toLowerCase() ?? ''] ?? 'plaintext';
+  });
+  public readonly highlightedHtml = computed<SafeHtml | undefined>(() => {
+    const text = this.textContent();
+    if (text === undefined || this.readFailedState() || this.language() === 'plaintext') return undefined;
+    try {
+      // Only trust highlight.js output, which escapes source markup; plaintext uses interpolation.
+      const result = hljs.highlight(text, { language: this.language() });
+      return this.sanitizer.bypassSecurityTrustHtml(result.value);
+    } catch (_) {
+      // Unsupported languages fall back to Angular's escaped text interpolation.
+      return undefined;
+    }
+  });
+  public readonly languages = Array.from(new Set(Array.from(TextPreviewComponent.supportedMimeTypes)
+    .map(mimeType => TextPreviewComponent.mimeTypeToLanguage[mimeType])
+    .filter((lang): lang is string => !!lang && lang !== 'plaintext'))).sort();
 
   constructor() {
-    const supportedLanguages = Array.from(TextPreviewComponent.supportedMimeTypes)
-      .map(mimeType => TextPreviewComponent.mimeTypeToLanguage[mimeType])
-      .filter((lang): lang is string => !!lang && lang !== 'plaintext');
-
-    this.languages = Array.from(new Set(supportedLanguages)).sort();
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['blob'] || changes['selectedLanguage'] || changes['contentType']) {
-      console.log('Updating text preview');
-      this.updateTextPreview();
-    }
-  }
-
-  isOctetStream(): boolean {
-    return this.contentType?.toLowerCase() === 'application/octet-stream';
+    effect(onCleanup => {
+      const blob = this.blob();
+      let active = true;
+      onCleanup(() => { active = false; });
+      if (blob instanceof Blob) {
+        void this.readText(blob, () => active && this.blob() === blob);
+      } else {
+        this.textContentState.set(undefined);
+        this.readFailedState.set(false);
+      }
+    });
   }
 
   toggleForceTextRendering() {
-    this.forceTextRendering = !this.forceTextRendering;
-    this.updateTextPreview();
+    this.forceTextRenderingState.update(force => !force);
   }
 
   selectLanguage(lang: string | undefined) {
-    this.selectedLanguage = lang;
-    this.updateTextPreview();
+    this.selectedLanguageState.set(lang);
   }
 
-  private getLanguageForMimeType(mimeType: string | undefined): string {
-    if (!mimeType) return 'plaintext';
-    const mt = mimeType.toLowerCase();
-
-    return TextPreviewComponent.mimeTypeToLanguage[mt] ?? 'plaintext';
-  }
-
-  public async updateTextPreview() {
-    this.highlightedHtml = undefined;
-    if (this.blob instanceof Blob) {
-      try {
-        const text = await this.blob.text();
-        this.textContent = text;
-
-        const lang = this.selectedLanguage ?? this.getLanguageForMimeType(this.contentType || this.blob.type);
-        // We only use highlight.js for actual languages to avoid unnecessary use of bypassSecurityTrustHtml.
-        // For 'plaintext', we rely on Angular's interpolation which is automatically sanitized.
-        if (lang === 'plaintext') {
-          this.highlightedHtml = undefined;
-        } else {
-          try {
-            const result = hljs.highlight(text, { language: lang });
-            this.highlightedHtml = this.sanitizer.bypassSecurityTrustHtml(result.value);
-          } catch (_) {
-            // If the language is not registered/supported, we fall back to plain text
-            // SRP/DIP: error handling isolated; we do not rethrow to keep UI functional
-            this.highlightedHtml = undefined;
-          }
-        }
-      } catch (e) {
-        console.error('Error reading text content', e);
-        this.textContent = 'Error reading text content';
-      }
-    } else {
-      this.textContent = undefined;
+  private async readText(blob: Blob, isCurrent: () => boolean) {
+    try {
+      const text = await blob.text();
+      if (!isCurrent()) return;
+      this.readFailedState.set(false);
+      this.textContentState.set(text);
+    } catch (e) {
+      if (!isCurrent()) return;
+      console.error('Error reading text content', e);
+      this.readFailedState.set(true);
+      this.textContentState.set('Error reading text content');
     }
   }
 }
