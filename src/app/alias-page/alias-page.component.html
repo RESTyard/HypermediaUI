@@ -1,3 +1,7 @@
-@if(error) {
-    <p>error</p>
+@if (error(); as message) {
+    <section class="route-error" role="alert">
+        <mat-icon class="error-icon" aria-hidden="true">error_outline</mat-icon>
+        <h1>Route not found</h1>
+        <p>{{ message }}</p>
+    </section>
 }
