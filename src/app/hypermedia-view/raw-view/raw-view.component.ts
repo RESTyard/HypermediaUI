@@ -17,7 +17,7 @@ export class RawViewComponent {
   private clipboardService = inject(ClipboardService);
   protected search = inject(EntitySearchService);
 
-  public readonly rawObject = input<object>();
+  public readonly rawObject = input<unknown>();
 
   private readonly expandState = signal(true);
   public readonly expand = this.expandState.asReadonly();
