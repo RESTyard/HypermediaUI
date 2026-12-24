@@ -1,10 +1,6 @@
-import { Component, OnInit, Input, OnChanges, SimpleChanges, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { SirenClientObject } from '../siren-parser/siren-client-object';
-import { HypermediaLink } from '../siren-parser/hypermedia-link';
-import { HypermediaAction } from '../siren-parser/hypermedia-action';
-import { PropertyInfo } from '../siren-parser/property-info';
-import { IEmbeddedEntity, IEmbeddedLinkEntity } from '../siren-parser/entity-interfaces';
-import { AppSettings, GeneralSettings } from 'src/app/settings/app-settings';
+import { AppSettings } from 'src/app/settings/app-settings';
 import { Store } from '@ngrx/store';
 import { selectEffectiveGeneralSettings } from 'src/app/store/selectors';
 import { AppConfig } from 'src/app.config.service';
@@ -14,59 +10,28 @@ import { entityClassesTarget, entityTitleTarget, rootEntityKey } from '../search
     selector: 'app-entity-view',
     templateUrl: './entity-view.component.html',
     styleUrls: ['./entity-view.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class EntityViewComponent implements OnInit, OnChanges {
+export class EntityViewComponent {
   private store = inject<Store<{
     appSettings: AppSettings;
     appConfig: AppConfig;
 }>>(Store);
 
 
-  @Input() entity: SirenClientObject = new SirenClientObject();
-  @Input() showTitle: boolean = true;
-  @Input() entityKey: string = rootEntityKey;
+  public readonly entity = input(new SirenClientObject());
+  public readonly showTitle = input(true);
+  public readonly entityKey = input(rootEntityKey);
 
-  public title: string = "";
-  public embeddedLinkEntities: IEmbeddedLinkEntity[] = [];
-  public embeddedEntities: IEmbeddedEntity[] = [];
-  public classes: string = "";
-  public links: HypermediaLink[] = new Array<HypermediaLink>();
-  public properties: PropertyInfo[] = new Array<PropertyInfo>();
-  public actions: HypermediaAction[] = new Array<HypermediaAction>();
-  GeneralSettings: GeneralSettings = new GeneralSettings();
+  public readonly title = computed(() => this.entity().title);
+  public readonly embeddedLinkEntities = computed(() => this.entity().embeddedLinkEntities);
+  public readonly embeddedEntities = computed(() => this.entity().embeddedEntities);
+  public readonly classes = computed(() => this.entity().classes.join(','));
+  public readonly links = computed(() => this.entity().links);
+  public readonly properties = computed(() => this.entity().properties);
+  public readonly actions = computed(() => this.entity().actions);
+  public readonly generalSettings = this.store.selectSignal(selectEffectiveGeneralSettings);
   protected readonly entityTitleTarget = entityTitleTarget;
   protected readonly entityClassesTarget = entityClassesTarget;
-
-  constructor() {
-    const store = this.store;
-
-    store
-      .select(selectEffectiveGeneralSettings)
-      .subscribe({
-        next: appSettings => {
-          this.GeneralSettings = appSettings;
-        }
-      });
-  }
-
-  ngOnInit() {
-    this.processHto();
-  }
-
-  ngOnChanges(_changes: SimpleChanges) {
-    this.processHto();
-  }
-
-  private processHto() {
-    this.classes = this.entity.classes.join(',');
-    this.links = this.entity.links;
-    this.properties = this.entity.properties;
-    this.embeddedLinkEntities = this.entity.embeddedLinkEntities;
-    this.embeddedEntities = this.entity.embeddedEntities;
-    this.title = this.entity.title;
-    this.actions = this.entity.actions;
-  }
 
 }
