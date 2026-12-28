@@ -1,5 +1,6 @@
 <div class="container">
-  @for (link of links(); track link.url; let idx = $index) {
+  @for (entry of linkEntries(); track entry.key; let idx = $index) {
+  @let link = entry.link;
   <span class="link-group"
         [attr.data-search-target]="linkTarget(entityKey(), idx)"
         [class.search-hit]="search.isHitTarget(linkTarget(entityKey(), idx))"

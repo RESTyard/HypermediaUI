@@ -1,5 +1,5 @@
 import { HypermediaClientService } from '../hypermedia-client.service';
-import { Component, input, inject } from '@angular/core';
+import { Component, computed, input, inject } from '@angular/core';
 import { HypermediaLink } from '../siren-parser/hypermedia-link';
 import { getDisplayTextForRelation } from '../display-text-mapping';
 import { getIconForRelation } from '../icon-mapping';
@@ -37,6 +37,10 @@ export class LinkViewComponent {
   protected search = inject(EntitySearchService);
 
   public readonly links = input<HypermediaLink[]>([]);
+  protected readonly linkEntries = computed(() => this.links().map(link => ({
+    link,
+    key: JSON.stringify([link.url, link.relations, link.type]),
+  })));
   public readonly entityKey = input(rootEntityKey);
   protected readonly linkTarget = linkTarget;
   protected readonly getIconForMimeType = getIconForMimeType;

@@ -45,6 +45,27 @@ describe('LinkViewComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('reuses link views after a reload when links share a URL', () => {
+    const url = 'https://example.com/documents/42';
+    const self = () => new HypermediaLink(['self'], url, 'application/vnd.siren+json');
+    const preview = () => new HypermediaLink(['preview'], url, 'application/vnd.siren+json');
+    const pdf = () => new HypermediaLink(['self'], url, 'application/pdf');
+    const host: HTMLElement = fixture.nativeElement;
+
+    fixture.componentRef.setInput('links', [self(), preview(), pdf()]);
+    fixture.detectChanges();
+    const initialViews = host.querySelectorAll('.link-group');
+    expect(initialViews.length).toBe(3);
+
+    fixture.componentRef.setInput('links', [pdf(), self(), preview()]);
+    fixture.detectChanges();
+    const updatedViews = host.querySelectorAll('.link-group');
+    expect(updatedViews.length).toBe(3);
+    expect(updatedViews[0]).toBe(initialViews[2]);
+    expect(updatedViews[1]).toBe(initialViews[0]);
+    expect(updatedViews[2]).toBe(initialViews[1]);
+  });
+
   describe('isSirenLink', () => {
     it('should return true for Siren', () => {
       const link = { relations: [], url: '', type: 'application/vnd.siren+json' } as HypermediaLink;
