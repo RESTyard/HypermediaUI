@@ -353,9 +353,9 @@ test('keeps array values and validation with the remaining rows after deleting t
   await page.locator('button', {hasText: 'Move to'}).click();
   const array = page.locator('formly-array-type', {hasText: 'labels'});
   const inputs = array.locator('input');
-  for (const value of ['first', 'middle', 'x']) {
+  for (const [index, value] of ['first', 'middle', 'x'].entries()) {
     await array.locator('.add-button', {hasText: 'add'}).click();
-    await inputs.last().fill(value);
+    await inputs.nth(index).fill(value);
   }
   await inputs.last().blur();
   await expect(page.getByRole('button', {name: 'Submit', exact: true})).toBeDisabled();
