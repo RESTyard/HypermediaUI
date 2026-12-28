@@ -32,8 +32,8 @@ export let relationIconMapping: Record<string, string> = {
   'child': 'arrow_downward',
   'get': 'visibility',
   'post': 'send',
-  'put': 'amend',
-  'patch': 'amend',
+  'put': 'edit',
+  'patch': 'edit',
 };
 
 export let httpMethodIconMapping: Record<string, string> = {
@@ -41,7 +41,7 @@ export let httpMethodIconMapping: Record<string, string> = {
   'delete': 'close',
   'post': 'send',
   'put': 'edit',
-  'patch': 'amend',
+  'patch': 'edit',
 };
 
 export function getIconForRelation(relation: string): string | undefined {
