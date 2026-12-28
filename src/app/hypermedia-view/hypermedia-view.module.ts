@@ -57,7 +57,8 @@ import {NullTypeComponent} from './actions-view/parameter-action/formly-types/nu
 import {MatButtonToggleModule} from '@angular/material/button-toggle';
 import {BooleanTypeComponent} from './actions-view/parameter-action/formly-types/boolean-type';
 import {AuthService} from './auth.service';
-import {MatNativeDateModule} from '@angular/material/core';
+import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
+import {ActionDateAdapter, actionDateFormats} from './actions-view/parameter-action/formly-types/action-date-adapter';
 import {FileSizePipe} from '../common/pipes/file-size.pipe';
 import {allowEmptyArrayExtension} from "./formly-extensions";
 import {PropertyTreeComponent} from "./property-tree/property-tree.component";
@@ -85,7 +86,6 @@ import {MatSlideToggleModule} from '@angular/material/slide-toggle';
         MatInputModule,
         MatSelectModule,
         MatDatepickerModule,
-        MatNativeDateModule,
         MatMenuModule,
         MatDividerModule,
         MatButtonToggleModule,
@@ -96,11 +96,16 @@ import {MatSlideToggleModule} from '@angular/material/slide-toggle';
         NgxJsonViewerModule,
         ReactiveFormsModule,
         FormlyModule.forRoot({
+            extras: {
+                showValidation: field => (field.field.type !== 'date' || !field.field.focus) &&
+                    (!!field.formControl?.touched || !!field.options.parentForm?.submitted || !!field.field.validation?.show),
+            },
             extensions: [
                 { name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension }
             ],
             validationMessages: [
                 { name: 'required', message: 'This field is required' },
+                { name: 'matDatepickerParse', message: 'Wrong date format or invalid date. Use your local format.' },
                 { name: 'type', message: typeValidationMessage },
                 { name: 'minLength', message: minLengthValidationMessage },
                 { name: 'maxLength', message: maxLengthValidationMessage },
@@ -182,6 +187,8 @@ import {MatSlideToggleModule} from '@angular/material/slide-toggle';
         FileSizePipe
     ],
     providers: [
+        { provide: DateAdapter, useClass: ActionDateAdapter },
+        { provide: MAT_DATE_FORMATS, useValue: actionDateFormats },
         HypermediaClientService,
         AuthService,
         ObservableLruCache,

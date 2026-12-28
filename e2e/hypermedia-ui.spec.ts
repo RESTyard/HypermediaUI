@@ -184,6 +184,62 @@ async function openEntryPoint(page: import('@playwright/test').Page) {
 
 test.beforeEach(async ({ page }) => installApi(page));
 
+test.describe('manual action date entry', () => {
+  test.use({ locale: 'de-DE', timezoneId: 'America/New_York' });
+
+  test('preserves partial input and distinguishes an invalid date from an empty required field', async ({ page }) => {
+    await page.route(`${api}/entrypoint`, route => route.fulfill({
+      contentType: siren,
+      json: {
+        ...entryPoint,
+        actions: [{
+          name: 'changeDate', title: 'Change date', method: 'PUT', href: `${api}/date`, type: 'application/json',
+          fields: [{ name: 'data', type: 'application/json', class: [`${api}/schemas/date`], value: { date: '2001-12-08' } }],
+        }],
+      },
+    }));
+    await page.route(`${api}/schemas/date`, route => route.fulfill({ json: {
+      type: 'object', properties: { date: { type: 'string', format: 'date' } },
+    } }));
+    await page.route(`${api}/date`, route => route.fulfill({ status: 204 }));
+
+    await openEntryPoint(page);
+    const action = page.locator('mat-expansion-panel').filter({ hasText: 'Change date' });
+    await action.locator('mat-expansion-panel-header').click();
+    const date = action.getByRole('textbox', { name: 'date' });
+    const submit = action.getByRole('button', { name: 'Submit' });
+
+    await expect(date).toHaveValue('8.12.2001');
+    await date.fill('');
+    await date.press('8');
+    await expect(date).toHaveValue('8');
+    await expect(action.getByText('Wrong date format')).toBeHidden();
+    await date.press('Tab');
+    await expect(action.getByText('Wrong date format')).toBeVisible();
+    await expect(action.getByText('This field is required')).toBeHidden();
+    await expect(submit).toBeDisabled();
+
+    await date.fill('31.2.2001');
+    await expect(action.getByText('Wrong date format')).toBeHidden();
+    await expect(action.getByText('Enter a date in your local format', { exact: false })).toBeHidden();
+    await date.press('Tab');
+    await expect(date).toHaveValue('31.2.2001');
+    await expect(submit).toBeDisabled();
+
+    await date.fill('');
+    await date.press('Tab');
+    await expect(action.getByText('This field is required')).toBeVisible();
+    await expect(action.getByText('Wrong date format')).toBeHidden();
+
+    await date.pressSequentially('9.12.2001');
+    await expect(date).toHaveValue('9.12.2001');
+    await expect(submit).toBeEnabled();
+    const request = page.waitForRequest(`${api}/date`);
+    await submit.click();
+    expect((await request).postDataJSON()).toEqual([{ data: { date: '2001-12-09' } }]);
+  });
+});
+
 test('runs without Zone while rendering and navigating the real application', async ({ page }) => {
   await openEntryPoint(page);
   expect(await page.evaluate(() => typeof (globalThis as typeof globalThis & { Zone?: unknown }).Zone)).toBe('undefined');
