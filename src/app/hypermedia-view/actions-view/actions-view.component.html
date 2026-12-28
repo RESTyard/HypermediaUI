@@ -1,5 +1,5 @@
 <div class="container">
-  @for (action of actions(); track action; let idx = $index) {
+  @for (action of actions(); track action.href; let idx = $index) {
     <div class="actionContainer"
          [attr.data-search-target]="actionTarget(entityKey(), idx)"
          [class.search-hit]="search.isHitTarget(actionTarget(entityKey(), idx))"
