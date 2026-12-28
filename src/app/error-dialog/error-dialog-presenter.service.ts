@@ -1,5 +1,5 @@
 import { ErrorDialogContainerProvider } from './application-root.provider';
-import { ComponentRef, Injectable, Injector, NgZone, ViewContainerRef, inject } from '@angular/core';
+import { ComponentRef, Injectable, Injector, ViewContainerRef, inject } from '@angular/core';
 
 import { ErrorModalDialogComponent } from './error-modal-dialog/error-modal-dialog.component';
 import { ThemePalette } from "@angular/material/core";
@@ -11,7 +11,6 @@ export class ErrorDialogPresenter {
   private globalNavigationEvents = inject(GlobalNavigationEvents);
   private appRootProvider = inject(ErrorDialogContainerProvider);
   private injector = inject(Injector);
-  private zone = inject(NgZone);
 
   _viewContainer: ViewContainerRef = undefined!;
 
@@ -40,17 +39,17 @@ export class ErrorDialogPresenter {
 
   open(title: string, message: string, color: ThemePalette = 'warn') {
     this.modal = this.viewContainer.createComponent(ErrorModalDialogComponent);
-    this.modal.instance.title = title;
-    this.modal.instance.message = message;
-    this.modal.instance.color = color;
+    this.modal.setInput('title', title);
+    this.modal.setInput('message', message);
+    this.modal.setInput('color', color);
 
     this.HookUpSignals();
   }
 
   openProblemDetails(problemDetailsError: ProblemDetailsError, color: ThemePalette = 'warn') {
     this.modal = this.viewContainer.createComponent(ErrorModalDialogComponent);
-    this.modal.instance.problemDetailsError = problemDetailsError;
-    this.modal.instance.color = color;
+    this.modal.setInput('problemDetailsError', problemDetailsError);
+    this.modal.setInput('color', color);
 
     this.HookUpSignals();
   }
@@ -62,17 +61,17 @@ export class ErrorDialogPresenter {
 
     this.modal.instance.navigateBack.subscribe(() => {
       this.destroy();
-      this.zone.run(() => this.globalNavigationEvents.emitGotoPreviousStep());
+      this.globalNavigationEvents.emitGotoPreviousStep();
     });
 
     this.modal.instance.gotoEntryPoint.subscribe(() => {
       this.destroy();
-      this.zone.run(() => this.globalNavigationEvents.emitGotoEntryPoint());
+      this.globalNavigationEvents.emitGotoEntryPoint();
     });
 
     this.modal.instance.exitApi.subscribe(() => {
       this.destroy();
-      this.zone.run(() => this.globalNavigationEvents.emitExitApi());
+      this.globalNavigationEvents.emitExitApi();
     });
   }
 

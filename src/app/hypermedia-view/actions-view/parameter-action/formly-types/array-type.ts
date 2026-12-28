@@ -1,5 +1,9 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
+import { Component } from '@angular/core';
+import { FieldArrayType, FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
+import { MatCard, MatCardHeader, MatCardTitle, MatCardContent } from '@angular/material/card';
+import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIconButton } from '@angular/material/button';
 
 @Component({
     selector: 'formly-array-type',
@@ -45,7 +49,7 @@ import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
             </div>
             @if (field.props['removable'] !== false) {
               <div>
-                <button mat-icon-button class="delete-button" (click)="remove(i)">
+                <button type="button" mat-icon-button class="delete-button" (click)="remove(i)">
                   <mat-icon class="material-icons-outlined">delete</mat-icon>
                 </button>
               </div>
@@ -55,8 +59,7 @@ import {FieldArrayType, FormlyFieldConfig} from '@ngx-formly/core';
       </mat-card>
     </div>`,
     styleUrls: ['./array-type.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [MatCard, MatCardHeader, MatIcon, MatTooltip, MatCardTitle, FormlyModule, MatCardContent, MatIconButton]
 })
 export class ArrayTypeComponent extends FieldArrayType {
   // an unset array is sent as null, an empty one as []

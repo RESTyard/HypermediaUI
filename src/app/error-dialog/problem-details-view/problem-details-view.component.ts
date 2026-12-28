@@ -1,23 +1,28 @@
-import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, inject } from '@angular/core';
 import { ClipboardService } from 'ngx-clipboard';
 import { ProblemDetailsError } from '../problem-details-error';
+import { MatCard, MatCardHeader, MatCardTitle, MatCardSubtitle, MatCardContent } from '@angular/material/card';
+import { MatDivider } from '@angular/material/list';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { NgxJsonViewerModule } from 'ngx-json-viewer';
 
 @Component({
     selector: 'app-problem-details-view',
     templateUrl: './problem-details-view.component.html',
     styleUrls: ['./problem-details-view.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [MatCard, MatCardHeader, MatCardTitle, MatCardSubtitle, MatCardContent, MatDivider, MatIconButton, MatIcon, NgxJsonViewerModule]
 })
 export class ProblemDetailsViewComponent {
   private clipboardService = inject(ClipboardService);
 
 
-  @Input() problemDetailsError: ProblemDetailsError | undefined;
+  public readonly problemDetailsError = input<ProblemDetailsError>();
 
   copyToClipBoard(event: PointerEvent) {
-    if (this.problemDetailsError) {
-      this.clipboardService.copyFromContent(JSON.stringify(this.problemDetailsError.rawObject, null, 4));
+    const error = this.problemDetailsError();
+    if (error) {
+      this.clipboardService.copyFromContent(JSON.stringify(error.rawObject, null, 4));
     }
     event.stopPropagation()
   }

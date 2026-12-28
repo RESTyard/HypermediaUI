@@ -1,5 +1,5 @@
 
-@if (showHeader && hasExpandableItems) {
+@if (showHeader() && hasExpandableItems()) {
   <div class="tree-header-toolbar">
     <div class="controls-container">
       <button mat-icon-button (click)="expandAll()" matTooltip="Expand all properties" aria-label="Expand all properties">

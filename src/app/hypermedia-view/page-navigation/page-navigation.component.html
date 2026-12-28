@@ -1,11 +1,11 @@
-@if (scrollOnly || navigation.itemCount() > 0) {
+@if (scrollOnly() || navigation.itemCount() > 0) {
   <!-- room below the last content, so the floating buttons do not cover it -->
   <div class="bottom-space"></div>
   <nav class="page-navigation" aria-label="Page navigation">
     <!-- collapsed state; the buttons expand on hover or when focused -->
     <mat-icon class="handle" aria-hidden="true">swap_vert</mat-icon>
     <div class="buttons">
-      @if (!scrollOnly) {
+      @if (!scrollOnly()) {
         <button mat-icon-button
                 [disabled]="!navigation.canGoPrevious()"
                 (click)="navigation.previous(); releaseFocus($event)"

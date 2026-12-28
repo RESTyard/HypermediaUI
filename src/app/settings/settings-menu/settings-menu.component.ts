@@ -1,16 +1,18 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import {MatDialog} from '@angular/material/dialog';
 import { SettingsViewComponent } from '../settings-view/settings-view.component';
+import { MatIconButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
 
 @Component({
     selector: 'app-settings-menu',
     templateUrl: './settings-menu.component.html',
     styleUrls: ['./settings-menu.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [MatIconButton, MatTooltip, MatIcon]
 })
 export class SettingsMenuComponent {
-  private dialog = inject(MatDialog);
+  private readonly dialog = inject(MatDialog);
 
 
   openSiteSettings() {

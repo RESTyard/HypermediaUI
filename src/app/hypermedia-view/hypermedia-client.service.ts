@@ -1,8 +1,8 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, Signal, signal } from '@angular/core';
 import {HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse} from '@angular/common/http';
 import {Router} from '@angular/router';
 
-import {BehaviorSubject, lastValueFrom, tap, timeout} from 'rxjs';
+import {lastValueFrom, tap, timeout} from 'rxjs';
 import * as fileSaver from 'file-saver';
 
 import {SirenDeserializer} from './siren-parser/siren-deserializer';
@@ -24,15 +24,15 @@ import {selectEffectiveGeneralSettings} from '../store/selectors';
 import {CurrentEntryPoint} from '../store/entrypoint.reducer';
 
 export interface IHypermediaClientService {
-  isBusy$: BehaviorSubject<boolean>;
+  readonly isBusy: Signal<boolean>;
 
-  getHypermediaObjectStream(): BehaviorSubject<SirenClientObject>;
+  readonly hypermediaObject: Signal<SirenClientObject>;
 
-  getHypermediaObjectRawStream(): BehaviorSubject<object>;
+  readonly rawObject: Signal<object>;
 
-  getContentTypeStream(): BehaviorSubject<string | undefined>;
+  readonly contentType: Signal<string | undefined>;
 
-  getNavPathsStream(): BehaviorSubject<string[]>;
+  readonly navPaths: Signal<string[]>;
 
   navigateToEntryPoint(): void;
 
@@ -69,15 +69,20 @@ export class HypermediaClientService implements IHypermediaClientService {
     currentEntryPoint: CurrentEntryPoint;
 }>>(Store);
 
-  private currentClientObject$: BehaviorSubject<SirenClientObject> = new BehaviorSubject<SirenClientObject>(new SirenClientObject());
-  private currentClientObjectRaw$: BehaviorSubject<object> = new BehaviorSubject<object>({});
-  private currentContentType$: BehaviorSubject<string | undefined> = new BehaviorSubject<string | undefined>(undefined);
-  private currentNavPaths$: BehaviorSubject<string[]> = new BehaviorSubject<string[]>([]);
+  private readonly hypermediaObjectState = signal(new SirenClientObject());
+  public readonly hypermediaObject = this.hypermediaObjectState.asReadonly();
+  private readonly rawObjectState = signal<object>({});
+  public readonly rawObject = this.rawObjectState.asReadonly();
+  private readonly contentTypeState = signal<string | undefined>(undefined);
+  public readonly contentType = this.contentTypeState.asReadonly();
+  private readonly navPathsState = signal<string[]>([]);
+  public readonly navPaths = this.navPathsState.asReadonly();
   private apiPath: ApiPath = new ApiPath();
   private path: string | undefined;
 
   // indicate that a http request is pending
-  public isBusy$: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(false);
+  private readonly busyState = signal(false);
+  public readonly isBusy = this.busyState.asReadonly();
   private busyRequestsCounter = 0;
   private generalSettings: GeneralSettings = new GeneralSettings();
 
@@ -116,22 +121,6 @@ export class HypermediaClientService implements IHypermediaClientService {
         this.navigateToPreviousStep();
       }
     });
-  }
-
-  getHypermediaObjectStream(): BehaviorSubject<SirenClientObject> {
-    return this.currentClientObject$;
-  }
-
-  getHypermediaObjectRawStream(): BehaviorSubject<object> {
-    return this.currentClientObjectRaw$;
-  }
-
-  getContentTypeStream(): BehaviorSubject<string | undefined> {
-    return this.currentContentType$;
-  }
-
-  getNavPathsStream(): BehaviorSubject<string[]> {
-    return this.currentNavPaths$;
   }
 
   navigateToEntryPoint() {
@@ -193,7 +182,7 @@ export class HypermediaClientService implements IHypermediaClientService {
     void this.authService.refreshSession(this.apiPath.firstSegment);
     const contentTypeHeader = response.headers.get('Content-Type');
     const contentType = contentTypeHeader ? contentTypeHeader.split(';')[0].trim() : MediaTypes.Siren;
-    this.currentContentType$.next(contentType);
+    this.contentTypeState.set(contentType);
 
     this.router.navigate(
       ['hui'],
@@ -218,28 +207,28 @@ export class HypermediaClientService implements IHypermediaClientService {
           body = JSON.parse(text);
         } catch (e) {
           console.error('Error parsing JSON body', e);
-          this.currentClientObject$.next(new SirenClientObject());
-          this.currentClientObjectRaw$.next(response.body);
-          this.currentNavPaths$.next(this.apiPath.fullPath);
+          this.hypermediaObjectState.set(new SirenClientObject());
+          this.rawObjectState.set(response.body);
+          this.navPathsState.set(this.apiPath.fullPath);
           return;
         }
 
         if (isSiren) {
           const sirenClientObject = this.MapResponse(body);
-          this.currentClientObject$.next(sirenClientObject);
+          this.hypermediaObjectState.set(sirenClientObject);
         } else {
-          this.currentClientObject$.next(new SirenClientObject());
+          this.hypermediaObjectState.set(new SirenClientObject());
         }
-        this.currentClientObjectRaw$.next(body);
+        this.rawObjectState.set(body);
       } else {
-        this.currentClientObject$.next(new SirenClientObject());
-        this.currentClientObjectRaw$.next(response.body);
+        this.hypermediaObjectState.set(new SirenClientObject());
+        this.rawObjectState.set(response.body);
       }
     } else {
-      this.currentClientObject$.next(new SirenClientObject());
-      this.currentClientObjectRaw$.next({});
+      this.hypermediaObjectState.set(new SirenClientObject());
+      this.rawObjectState.set({});
     }
-    this.currentNavPaths$.next(this.apiPath.fullPath);
+    this.navPathsState.set(this.apiPath.fullPath);
   }
 
   private async handleNavigateError(url: string, err: any) {
@@ -343,12 +332,12 @@ export class HypermediaClientService implements IHypermediaClientService {
 
   private AddBusyRequest() {
     this.busyRequestsCounter++;
-    this.isBusy$.next(this.busyRequestsCounter != 0);
+    this.busyState.set(this.busyRequestsCounter !== 0);
   }
 
   private RemoveBusyRequest() {
     this.busyRequestsCounter--;
-    this.isBusy$.next(this.busyRequestsCounter != 0);
+    this.busyState.set(this.busyRequestsCounter !== 0);
   }
 
   navigateToMainPage() {

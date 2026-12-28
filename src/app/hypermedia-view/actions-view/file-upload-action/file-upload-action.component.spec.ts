@@ -65,15 +65,7 @@ describe('FileUploadActionComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [
-        FileUploadActionComponent,
-        ProblemDetailsViewComponent,
-        FileSizePipe,
-        ObjectTypeComponent,
-        ArrayTypeComponent,
-        BooleanTypeComponent,
-      ],
-      imports: [
+    imports: [
         importStore(),
         MatExpansionModule,
         MatIcon,
@@ -83,13 +75,13 @@ describe('FileUploadActionComponent', () => {
         FileInputDirective,
         ReactiveFormsModule,
         FormlyModule.forRoot({
-          types: [
-            {name: 'object', component: ObjectTypeComponent},
-            {name: 'array', component: ArrayTypeComponent},
-            {name: 'boolean', component: BooleanTypeComponent, wrappers: ['form-field']},
-          ],
-          extensions: [{name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension}],
-          validationMessages: [{name: 'required', message: 'This field is required'}],
+            types: [
+                { name: 'object', component: ObjectTypeComponent },
+                { name: 'array', component: ArrayTypeComponent },
+                { name: 'boolean', component: BooleanTypeComponent, wrappers: ['form-field'] },
+            ],
+            extensions: [{ name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension }],
+            validationMessages: [{ name: 'required', message: 'This field is required' }],
         }),
         FormlyMaterialModule,
         NoopAnimationsModule,
@@ -97,21 +89,27 @@ describe('FileUploadActionComponent', () => {
         MatProgressSpinnerModule,
         MatCardModule,
         MatCheckboxModule,
-      ],
-      providers: [
+        FileUploadActionComponent,
+        ProblemDetailsViewComponent,
+        FileSizePipe,
+        ObjectTypeComponent,
+        ArrayTypeComponent,
+        BooleanTypeComponent,
+    ],
+    providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideHypermediaClientServiceMock(),
         { provide: MatDialog, useValue: {} },
-        { provide: MatSnackBar, useValue: { open: () => {} } },
+        { provide: MatSnackBar, useValue: { open: () => { } } },
         { provide: AppConfigService, useValue: { actionPopupWarningConfigurations: [] } },
-      ],
-    })
+    ],
+})
     .compileComponents();
 
     fixture = TestBed.createComponent(FileUploadActionComponent);
     component = fixture.componentInstance;
-    component.action = new HypermediaAction();
+    fixture.componentRef.setInput('action', new HypermediaAction());
   });
 
   it('should create', () => {
@@ -120,7 +118,7 @@ describe('FileUploadActionComponent', () => {
   });
 
   it('opens an upload action with a required parameter without changing checked bindings', () => {
-    component.action.waheActionParameterJsonSchema = of(requiredTextSchema);
+    component.action().waheActionParameterJsonSchema = of(requiredTextSchema);
     openPanel();
 
     expect(component.form.get('Text')?.hasError('required')).toBeTrue();
@@ -129,7 +127,7 @@ describe('FileUploadActionComponent', () => {
   });
 
   it('initializes a boolean flag before checking the required-parameter tooltip', () => {
-    component.action.waheActionParameterJsonSchema = of({
+    component.action().waheActionParameterJsonSchema = of({
       type: 'object',
       properties: {Text: {type: 'string'}, Flag: {type: 'boolean'}},
       required: ['Text', 'Flag'],
@@ -144,10 +142,10 @@ describe('FileUploadActionComponent', () => {
 
   [true, false].forEach(value => {
     it(`preserves an explicit boolean default of ${value} when opening the panel`, () => {
-      component.action.waheActionParameterJsonSchema = of({
+      component.action().waheActionParameterJsonSchema = of({
         type: 'object', properties: {Flag: {type: 'boolean'}}, required: ['Flag'],
       });
-      component.action.defaultValues = {Flag: value};
+      component.action().defaultValues = {Flag: value};
       openPanel();
 
       expect(component.form.getRawValue()).toEqual({Flag: value});
@@ -157,7 +155,7 @@ describe('FileUploadActionComponent', () => {
   });
 
   it('initializes nullable boolean values as indeterminate and cycles through all three states', () => {
-    component.action.waheActionParameterJsonSchema = of({
+    component.action().waheActionParameterJsonSchema = of({
       type: 'object', properties: {Flag: {type: ['boolean', 'null']}},
     });
     openPanel();
@@ -180,7 +178,7 @@ describe('FileUploadActionComponent', () => {
 
   it('initializes a required parameter when its schema arrives after the panel opens', () => {
     const schema = new Subject<object>();
-    component.action.waheActionParameterJsonSchema = schema;
+    component.action().waheActionParameterJsonSchema = schema;
     openPanel();
     expect(tooltip().message).toBe('Please select a file.');
 
@@ -195,8 +193,8 @@ describe('FileUploadActionComponent', () => {
 
   it('renders delayed default parameters when the initially closed panel is opened', () => {
     const schema = new Subject<object>();
-    component.action.waheActionParameterJsonSchema = schema;
-    component.action.defaultValues = {Text: 'Delayed default'};
+    component.action().waheActionParameterJsonSchema = schema;
+    component.action().defaultValues = {Text: 'Delayed default'};
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('formly-form input')).toBeNull();
 
@@ -210,8 +208,8 @@ describe('FileUploadActionComponent', () => {
   });
 
   it('preserves default parameters when the prepared form is rendered', () => {
-    component.action.waheActionParameterJsonSchema = of(requiredTextSchema);
-    component.action.defaultValues = {Text: 'Beschreibung'};
+    component.action().waheActionParameterJsonSchema = of(requiredTextSchema);
+    component.action().defaultValues = {Text: 'Beschreibung'};
     openPanel();
 
     expect(fixture.nativeElement.querySelector('formly-form input').value).toBe('Beschreibung');
@@ -228,7 +226,7 @@ describe('FileUploadActionComponent', () => {
   });
 
   it('updates upload availability and hints as required text and files change', () => {
-    component.action.waheActionParameterJsonSchema = of(requiredTextSchema);
+    component.action().waheActionParameterJsonSchema = of(requiredTextSchema);
     openPanel();
     const file = new File(['image'], 'photo.png', {type: 'image/png'});
     component.onSelect(file);
@@ -278,7 +276,7 @@ describe('FileUploadActionComponent', () => {
         properties: {Tags: {type: 'array', items: {type: 'string'}}},
         required: ['Tags'],
       };
-      component.action.waheActionParameterJsonSchema = of(nested
+      component.action().waheActionParameterJsonSchema = of(nested
         ? {type: 'object', properties: {Details: tagsSchema}, required: ['Details']}
         : tagsSchema);
       openPanel();
@@ -291,12 +289,12 @@ describe('FileUploadActionComponent', () => {
   });
 
   it('preserves array defaults and allows editing them after rendering', () => {
-    component.action.waheActionParameterJsonSchema = of({
+    component.action().waheActionParameterJsonSchema = of({
       type: 'object',
       properties: {Tags: {type: 'array', items: {type: 'string'}}},
       required: ['Tags'],
     });
-    component.action.defaultValues = {Tags: ['Default tag']};
+    component.action().defaultValues = {Tags: ['Default tag']};
     openPanel();
 
     expect(component.form.getRawValue()).toEqual({Tags: ['Default tag']});
@@ -312,7 +310,7 @@ describe('FileUploadActionComponent', () => {
   });
 
   it('keeps valid selected files and rejects files over the configured size', () => {
-    component.action.FileUploadConfiguration.MaxFileSizeBytes = 4;
+    component.action().FileUploadConfiguration.MaxFileSizeBytes = 4;
     const snackBar = TestBed.inject(MatSnackBar);
     spyOn(snackBar, 'open');
 
@@ -321,7 +319,7 @@ describe('FileUploadActionComponent', () => {
       new File(['large'], 'large.txt', {type: 'text/plain'}),
     ]);
 
-    expect(component.files.map(file => file.name)).toEqual(['valid.txt']);
+    expect(component.files().map(file => file.name)).toEqual(['valid.txt']);
     expect(snackBar.open).toHaveBeenCalled();
   });
 

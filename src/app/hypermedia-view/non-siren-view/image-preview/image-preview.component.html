@@ -1,5 +1,5 @@
-@if (safeImageUrl) {
+@if (safeImageUrl(); as url) {
   <div class="content-preview">
-    <img [src]="safeImageUrl" alt="Image preview" class="image-preview">
+    <img [src]="url" alt="Image preview" class="image-preview">
   </div>
 }

@@ -4,23 +4,23 @@
 
   <mat-card appearance="outlined">
     <!-- default error box -->
-    @if (!problemDetailsError) {
+    @if (!problemDetailsError()) {
       <div>
-        <mat-card-title>{{ title }}</mat-card-title>
-        <mat-card-content>{{ message }}</mat-card-content>
+        <mat-card-title>{{ title() }}</mat-card-title>
+        <mat-card-content>{{ message() }}</mat-card-content>
       </div>
     }
 
-    @if (problemDetailsError) {
+    @if (problemDetailsError(); as error) {
       <div>
-        <app-problem-details-view [problemDetailsError]="problemDetailsError"></app-problem-details-view>
+        <app-problem-details-view [problemDetailsError]="error"></app-problem-details-view>
       </div>
     }
 
     <div id="buttonRow">
       <button (click)="reload.emit()"
         mat-raised-button
-        [color]="color"
+        [color]="color()"
         i18n="errorDialog.refreshButton|The text of the close button in the error dialog@@errorDialogCloseButton">
         <mat-icon class="icon">refresh</mat-icon>
         Reload page
@@ -28,7 +28,7 @@
 
       <button (click)="navigateBack.emit()"
         mat-raised-button
-        [color]="color"
+        [color]="color()"
         i18n="errorDialog.navigateBackButton|The text of the navigate back button in the error dialog@@errorDialogNavigateBackButton">
         <mat-icon class="icon">arrow_back</mat-icon>
         Navigate back
@@ -36,7 +36,7 @@
 
       <button (click)="gotoEntryPoint.emit()"
         mat-raised-button
-        [color]="color"
+        [color]="color()"
         i18n="errorDialog.entryPointButton|The text of the close button in the error dialog@@errorDialogCloseButton">
         <mat-icon class="icon">home</mat-icon>
         Go to entry point
@@ -44,7 +44,7 @@
 
       <button (click)="exitApi.emit()"
         mat-raised-button
-        [color]="color"
+        [color]="color()"
         i18n="errorDialog.exitApiButton|The text of the close button in the error dialog@@errorDialogCloseButton">
         <mat-icon class="icon">exit_to_app</mat-icon>
         Exit API

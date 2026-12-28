@@ -7,9 +7,9 @@ import {JSONSchema7} from 'json-schema';
 import {actionParameterValue, allowEmptyArrayExtension, createActionFormlyFields, describeInvalidControls} from './formly-extensions';
 import {SchemaSimplifier} from './siren-parser/schema-simplifier';
 import {ArrayTypeComponent} from './actions-view/parameter-action/formly-types/array-type';
-import {Component, inject, ChangeDetectionStrategy} from '@angular/core';
+import {Component, inject} from '@angular/core';
 
-@Component({template: '', changeDetection: ChangeDetectionStrategy.Eager,
+@Component({template: '',
  providers: [FormlyFormBuilder]})
 class FormlyBuildHostComponent {
   readonly builder = inject(FormlyFormBuilder);
@@ -18,23 +18,23 @@ class FormlyBuildHostComponent {
 describe('createActionFormlyFields', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [ArrayTypeComponent],
-      imports: [
+    imports: [
         FormlyBuildHostComponent,
         FormlyModule.forRoot({
-          extensions: [{name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension}],
-          // the app's custom components are not needed to build the form controls
-          types: [
-            {name: 'null', extends: 'input'},
-            {name: 'object', extends: 'formly-group'},
-            {name: 'multischema', extends: 'formly-group'},
-            {name: 'array', component: ArrayTypeComponent},
-            {name: 'date', extends: 'input'},
-          ],
+            extensions: [{ name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension }],
+            // the app's custom components are not needed to build the form controls
+            types: [
+                { name: 'null', extends: 'input' },
+                { name: 'object', extends: 'formly-group' },
+                { name: 'multischema', extends: 'formly-group' },
+                { name: 'array', component: ArrayTypeComponent },
+                { name: 'date', extends: 'input' },
+            ],
         }),
         FormlyMaterialModule,
-      ],
-    });
+        ArrayTypeComponent,
+    ],
+});
   });
 
   const enumValues = ['Running', 'Stopped'];

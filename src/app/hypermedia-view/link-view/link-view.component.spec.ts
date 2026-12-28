@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { LinkViewComponent } from './link-view.component';
 import { provideHypermediaClientServiceMock } from 'src/app/test/HypermediaClientServiceMock';
@@ -16,24 +16,23 @@ describe('LinkViewComponent', () => {
   let fixture: ComponentFixture<LinkViewComponent>;
   let hypermediaClientService: HypermediaClientService;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [
-        LinkViewComponent
-      ],
-      imports: [
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+    imports: [
         importStore(),
         MatButtonModule,
         MatIconModule,
         MatMenuModule,
         MatTooltipModule,
-        MatDividerModule],
-      providers: [
+        MatDividerModule,
+        LinkViewComponent
+    ],
+    providers: [
         provideHypermediaClientServiceMock(),
-      ],
-    })
+    ],
+})
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(LinkViewComponent);
@@ -44,6 +43,27 @@ describe('LinkViewComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('reuses link views after a reload when links share a URL', () => {
+    const url = 'https://example.com/documents/42';
+    const self = () => new HypermediaLink(['self'], url, 'application/vnd.siren+json');
+    const preview = () => new HypermediaLink(['preview'], url, 'application/vnd.siren+json');
+    const pdf = () => new HypermediaLink(['self'], url, 'application/pdf');
+    const host: HTMLElement = fixture.nativeElement;
+
+    fixture.componentRef.setInput('links', [self(), preview(), pdf()]);
+    fixture.detectChanges();
+    const initialViews = host.querySelectorAll('.link-group');
+    expect(initialViews.length).toBe(3);
+
+    fixture.componentRef.setInput('links', [pdf(), self(), preview()]);
+    fixture.detectChanges();
+    const updatedViews = host.querySelectorAll('.link-group');
+    expect(updatedViews.length).toBe(3);
+    expect(updatedViews[0]).toBe(initialViews[2]);
+    expect(updatedViews[1]).toBe(initialViews[0]);
+    expect(updatedViews[2]).toBe(initialViews[1]);
   });
 
   describe('isSirenLink', () => {
@@ -103,7 +123,7 @@ describe('LinkViewComponent', () => {
       const downloadSpy = spyOn(hypermediaClientService, 'DownloadAsFile');
 
       const link = { relations: ['self'], url: 'http://example.com/file', type: 'application/pdf' } as HypermediaLink;
-      component.links = [link];
+      fixture.componentRef.setInput('links', [link]);
       fixture.detectChanges();
 
       // Act: directly invoke the component method used by the click handler

@@ -1,5 +1,5 @@
-@if (jsonObject) {
+@if (jsonObject(); as json) {
   <div class="content-preview">
-    <app-raw-view [rawObject]="jsonObject"></app-raw-view>
+    <app-raw-view [rawObject]="json"></app-raw-view>
   </div>
 }

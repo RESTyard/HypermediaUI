@@ -1,7 +1,7 @@
 <div id="content">
     <span class="SubTitle">Rendering options</span><br>
 
-    @if(!disableDeveloperControls) {
+    @if(!disableDeveloperControls()) {
         <mat-slide-toggle [formControl]="showRawTab" [checked]="" color="primary">Show raw view</mat-slide-toggle><br>
         <mat-slide-toggle [formControl]="showClasses" [checked]="" color="primary">Show classes</mat-slide-toggle><br>
         <mat-slide-toggle [formControl]="showEmptyEntities" [checked]="" color="primary">Show empty entities</mat-slide-toggle><br>

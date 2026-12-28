@@ -1,8 +1,7 @@
 // This file is required by karma.conf.js and loads recursively all the .spec and framework files
 
-import 'zone.js/testing';
 import { getTestBed, TestBed } from '@angular/core/testing';
-import { provideZoneChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection } from '@angular/core';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 
 // First, initialize the Angular testing environment.
@@ -11,7 +10,7 @@ getTestBed().initTestEnvironment(
   platformBrowserTesting(),
 );
 
-// Match the application's explicitly Zone.js-based change detection.
+// Match the application's zoneless change detection without loading Zone.js.
 beforeEach(() => {
-  TestBed.configureTestingModule({providers: [provideZoneChangeDetection()]});
+  TestBed.configureTestingModule({providers: [provideZonelessChangeDetection()]});
 });

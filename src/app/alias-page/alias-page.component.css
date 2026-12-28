@@ -1,0 +1,33 @@
+:host {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: 2rem;
+}
+
+.route-error {
+    width: 100%;
+    max-width: 40rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.error-icon {
+    color: #b3261e;
+    font-size: 4rem;
+    width: 4rem;
+    height: 4rem;
+}
+
+h1 {
+    margin: 1rem 0 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 500;
+}
+
+p {
+    margin: 0;
+    line-height: 1.5;
+}

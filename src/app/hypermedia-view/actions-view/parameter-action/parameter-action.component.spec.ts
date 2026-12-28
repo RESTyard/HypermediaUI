@@ -1,4 +1,4 @@
-import { waitForAsync, ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ParameterActionComponent } from './parameter-action.component';
 import { provideHypermediaClientServiceMock } from 'src/app/test/HypermediaClientServiceMock';
@@ -16,12 +16,9 @@ describe('ParameterActionComponent', () => {
   let component: ParameterActionComponent;
   let fixture: ComponentFixture<ParameterActionComponent>;
 
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
-      declarations: [
-        ParameterActionComponent
-      ],
-      imports: [
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+    imports: [
         importStore(),
         MatMenu,
         MatExpansionPanel,
@@ -30,21 +27,22 @@ describe('ParameterActionComponent', () => {
         MatIcon,
         MatExpansionPanelDescription,
         MatButtonModule,
-      ],
-      providers: [
+        ParameterActionComponent,
+    ],
+    providers: [
         provideHypermediaClientServiceMock(),
         { provide: MatDialog, useValue: {} },
         { provide: AppConfigService, useValue: { actionPopupWarningConfigurations: [] } },
         { provide: FormlyJsonschema, useValue: { toFieldConfig: () => ({}) } },
-      ],
-    })
+    ],
+})
     .compileComponents();
-  }));
+  });
 
   beforeEach(() => {
     fixture = TestBed.createComponent(ParameterActionComponent);
     component = fixture.componentInstance;
-    component.action = new HypermediaAction();
+    fixture.componentRef.setInput('action', new HypermediaAction());
     fixture.detectChanges();
   });
 

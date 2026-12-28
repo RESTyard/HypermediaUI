@@ -1,8 +1,12 @@
-import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClipboardService } from 'ngx-clipboard';
 import { EntitySearchService } from '../search/entity-search.service';
 import { EmbeddedNavigationService } from '../page-navigation/embedded-navigation.service';
+import { MatIconButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
+import { NgxJsonViewerModule } from 'ngx-json-viewer';
 
 // opens the root keys and their content, e.g. class and properties, but not deeper levels
 const defaultDepth = 2;
@@ -11,18 +15,19 @@ const defaultDepth = 2;
     selector: 'app-raw-view',
     templateUrl: './raw-view.component.html',
     styleUrls: ['./raw-view.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [MatIconButton, MatTooltip, MatIcon, NgxJsonViewerModule]
 })
 export class RawViewComponent {
   private clipboardService = inject(ClipboardService);
   protected search = inject(EntitySearchService);
 
-  @Input() rawObject: any;
+  public readonly rawObject = input<unknown>();
 
-  expand: boolean = true;
+  private readonly expandState = signal(true);
+  public readonly expand = this.expandState.asReadonly();
   // -1 opens all levels; the full tree renders slowly for large entities
-  depth: number = defaultDepth;
+  private readonly depthState = signal(defaultDepth);
+  public readonly depth = this.depthState.asReadonly();
 
   constructor() {
     inject(EmbeddedNavigationService).expandAllRequests
@@ -31,20 +36,20 @@ export class RawViewComponent {
   }
 
   copyToClipBoard() {
-    this.clipboardService.copyFromContent(JSON.stringify(this.rawObject, null, 2));
+    this.clipboardService.copyFromContent(JSON.stringify(this.rawObject(), null, 2));
   }
 
   onExpand() {
-    this.expand = true;
-    this.depth = -1;
+    this.expandState.set(true);
+    this.depthState.set(-1);
   }
 
   onDefaultDepth() {
-    this.expand = true;
-    this.depth = defaultDepth;
+    this.expandState.set(true);
+    this.depthState.set(defaultDepth);
   }
 
   onCollapse() {
-    this.expand = false;
+    this.expandState.set(false);
   }
 }

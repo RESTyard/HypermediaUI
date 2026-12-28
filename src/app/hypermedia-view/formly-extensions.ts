@@ -48,9 +48,15 @@ export function createActionFormlyFields(formlyJsonschema: FormlyJsonschema, jso
         }
         if (types.includes('string') && mapSource.format === 'date') {
           mappedField.type = 'date';
-          mappedField.parsers = [
-            value => (value instanceof Date ? formatDate(value) : value),
-          ];
+          mappedField.parsers = [(value: unknown, field?: FormlyFieldConfig) => {
+            if (!(value instanceof Date)) {
+              return value;
+            }
+            const formatted = formatDate(value);
+            // Update the model without replacing the text or moving the caret in the datepicker.
+            field?.formControl?.setValue(formatted, {emitModelToViewChange: false});
+            return formatted;
+          }];
         }
         return mappedField;
       },
@@ -126,5 +132,5 @@ function formatDate(date: Date) {
   const month = date.getMonth() + 1;
   const day = date.getDate();
   const padLeft = (num: number) => `${num < 10 ? '0' + num : num}`;
-  return `${year}-${padLeft(month)}-${padLeft(day)}`;
+  return `${String(year).padStart(4, '0')}-${padLeft(month)}-${padLeft(day)}`;
 }

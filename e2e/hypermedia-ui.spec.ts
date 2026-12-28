@@ -184,6 +184,84 @@ async function openEntryPoint(page: import('@playwright/test').Page) {
 
 test.beforeEach(async ({ page }) => installApi(page));
 
+test.describe('manual action date entry', () => {
+  test.use({ locale: 'de-DE', timezoneId: 'America/New_York' });
+
+  test('preserves partial input and distinguishes an invalid date from an empty required field', async ({ page }) => {
+    await page.route(`${api}/entrypoint`, route => route.fulfill({
+      contentType: siren,
+      json: {
+        ...entryPoint,
+        actions: [{
+          name: 'changeDate', title: 'Change date', method: 'PUT', href: `${api}/date`, type: 'application/json',
+          fields: [{ name: 'data', type: 'application/json', class: [`${api}/schemas/date`], value: { date: '2001-12-08' } }],
+        }],
+      },
+    }));
+    await page.route(`${api}/schemas/date`, route => route.fulfill({ json: {
+      type: 'object', properties: { date: { type: 'string', format: 'date' } },
+    } }));
+    await page.route(`${api}/date`, route => route.fulfill({ status: 204 }));
+
+    await openEntryPoint(page);
+    const action = page.locator('mat-expansion-panel').filter({ hasText: 'Change date' });
+    await action.locator('mat-expansion-panel-header').click();
+    const date = action.getByRole('textbox', { name: 'date' });
+    const submit = action.getByRole('button', { name: 'Submit' });
+
+    await expect(date).toHaveValue('8.12.2001');
+    await date.fill('');
+    await date.press('8');
+    await expect(date).toHaveValue('8');
+    await expect(action.getByText('Wrong date format')).toBeHidden();
+    await date.press('Tab');
+    await expect(action.getByText('Wrong date format')).toBeVisible();
+    await expect(action.getByText('This field is required')).toBeHidden();
+    await expect(submit).toBeDisabled();
+
+    await date.fill('31.2.2001');
+    await expect(action.getByText('Wrong date format')).toBeHidden();
+    await expect(action.getByText('Enter a date in your local format', { exact: false })).toBeHidden();
+    await date.press('Tab');
+    await expect(date).toHaveValue('31.2.2001');
+    await expect(submit).toBeDisabled();
+
+    await date.fill('');
+    await date.press('Tab');
+    await expect(action.getByText('This field is required')).toBeVisible();
+    await expect(action.getByText('Wrong date format')).toBeHidden();
+
+    await date.pressSequentially('9.12.2001');
+    await expect(date).toHaveValue('9.12.2001');
+    await expect(submit).toBeEnabled();
+    const request = page.waitForRequest(`${api}/date`);
+    await submit.click();
+    expect((await request).postDataJSON()).toEqual([{ data: { date: '2001-12-09' } }]);
+  });
+});
+
+test('runs without Zone while rendering and navigating the real application', async ({ page }) => {
+  await openEntryPoint(page);
+  expect(await page.evaluate(() => typeof (globalThis as typeof globalThis & { Zone?: unknown }).Zone)).toBe('undefined');
+  await page.getByRole('link', { name: 'customer', exact: true }).click();
+  await expect(page.getByText('Customer 42', { exact: true })).toBeVisible();
+});
+
+for (const kind of ['timer', 'promise'] as const) {
+  test(`delivers an unhandled ${kind} error to the real error dialog without Zone`, async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByPlaceholder('Enter API entrypoint URL')).toBeVisible();
+    await page.evaluate(errorKind => {
+      if (errorKind === 'timer') {
+        setTimeout(() => { throw new Error('Unhandled timer failure'); }, 0);
+      } else {
+        void Promise.reject(new Error('Unhandled promise failure'));
+      }
+    }, kind);
+    await expect(page.locator('app-error-dialog')).toContainText(`Unhandled ${kind} failure`);
+  });
+}
+
 test('navigates from an entry point to a linked entity', async ({ page }) => {
   await openEntryPoint(page);
   await page.getByRole('link', { name: 'customer' }).click();
@@ -275,9 +353,9 @@ test('keeps array values and validation with the remaining rows after deleting t
   await page.locator('button', {hasText: 'Move to'}).click();
   const array = page.locator('formly-array-type', {hasText: 'labels'});
   const inputs = array.locator('input');
-  for (const value of ['first', 'middle', 'x']) {
+  for (const [index, value] of ['first', 'middle', 'x'].entries()) {
     await array.locator('.add-button', {hasText: 'add'}).click();
-    await inputs.last().fill(value);
+    await inputs.nth(index).fill(value);
   }
   await inputs.last().blur();
   await expect(page.getByRole('button', {name: 'Submit', exact: true})).toBeDisabled();
@@ -410,9 +488,11 @@ test('rejects files that do not meet upload constraints', async ({ page }) => {
 
 test('shows raw Siren data and embedded entities', async ({ page }) => {
   await openEntryPoint(page);
-  await page.getByRole('radio', { name: 'Raw' }).check();
+  await page.getByRole('radio', { name: 'Raw' }).click();
+  await expect(page.getByRole('radio', { name: 'Raw' })).toBeChecked();
   await expect(page.locator('app-raw-view')).toContainText('DemoEntryPoint');
-  await page.getByRole('radio', { name: 'UI' }).check();
+  await page.getByRole('radio', { name: 'UI' }).click();
+  await expect(page.getByRole('radio', { name: 'UI' })).toBeChecked();
   await page.getByText('Embedded summary', { exact: true }).click();
   await expect(page.getByText('ready', { exact: true })).toBeVisible();
   await page.locator('app-embedded-entity-view .entityLinkButton').click();
@@ -568,7 +648,8 @@ test('expands an embedded entity that contains a search hit', async ({ page }) =
 test('steps through link relation hits with Page down and Page up', async ({ page }) => {
   await openEntryPoint(page);
   await page.getByRole('button', { name: 'Search options' }).click();
-  await page.getByRole('switch', { name: 'Link relations' }).check();
+  await page.getByRole('switch', { name: 'Link relations' }).click();
+  await expect(page.getByRole('switch', { name: 'Link relations' })).toBeChecked();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('switch', { name: 'Link relations' })).toBeHidden();
 
@@ -620,7 +701,8 @@ test('continues the page navigation from the embedded entity of a search hit', a
 test('remembers search options after a reload', async ({ page }) => {
   await openEntryPoint(page);
   await page.getByRole('button', { name: 'Search options' }).click();
-  await page.getByRole('switch', { name: 'Actions' }).check();
+  await page.getByRole('switch', { name: 'Actions' }).click();
+  await expect(page.getByRole('switch', { name: 'Actions' })).toBeChecked();
   await page.keyboard.press('Escape');
 
   await page.reload();
@@ -631,7 +713,8 @@ test('remembers search options after a reload', async ({ page }) => {
 
 test('opens the raw view 2 levels deep and expands or collapses it with buttons and keys', async ({ page }) => {
   await openEntryPoint(page);
-  await page.getByRole('radio', { name: 'Raw' }).check();
+  await page.getByRole('radio', { name: 'Raw' }).click();
+  await expect(page.getByRole('radio', { name: 'Raw' })).toBeChecked();
   const rawView = page.locator('app-raw-view');
   // an opened node lists "key: value"; a collapsed one only shows a JSON preview of its content
   const rootProperty = 'welcome: "Navigate using hypermedia"';
@@ -660,7 +743,8 @@ test('opens the raw view 2 levels deep and expands or collapses it with buttons 
 
 test('searches the raw view as plain text', async ({ page }) => {
   await openEntryPoint(page);
-  await page.getByRole('radio', { name: 'Raw' }).check();
+  await page.getByRole('radio', { name: 'Raw' }).click();
+  await expect(page.getByRole('radio', { name: 'Raw' })).toBeChecked();
   await page.getByPlaceholder('Search ...').fill('"class"');
   await expect(page.locator('app-raw-view mark').first()).toHaveText('"class"');
 });
@@ -691,6 +775,15 @@ test('navigates with breadcrumbs and recovers from an API error', async ({ page 
   await expect(page.getByText('Demo API', { exact: true })).toBeVisible();
   await page.getByRole('button', { description: 'Exit API' }).click();
   await expect(page).toHaveURL(new URLPattern({ hostname: 'api.test', pathname: '/bff/logout' }));
+});
+
+test('navigates back from an API error without Zone', async ({ page }) => {
+  await openEntryPoint(page);
+  await page.getByRole('link', { name: 'missing', exact: true }).click();
+  await expect(page.getByText('API error', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Navigate back', exact: true }).click();
+  await expect(page.locator('app-error-dialog')).toHaveCount(0);
+  await expect(page.getByText('Demo API', { exact: true })).toBeVisible();
 });
 
 test('uses configured entry points and disables developer controls', async ({ page }) => {

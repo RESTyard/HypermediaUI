@@ -1,12 +1,11 @@
 import { ErrorDialogPresenter } from './error-dialog-presenter.service';
-import { ErrorHandler, Injectable, NgZone, inject } from '@angular/core';
+import { ErrorHandler, Injectable, inject } from '@angular/core';
 import { ProblemDetailsError } from './problem-details-error';
 import {ProblemDetailsErrorService} from "./problem-details-error.service";
 
 @Injectable()
 export class GlobalErrorHandler implements ErrorHandler {
   private errorDialog = inject(ErrorDialogPresenter);
-  private zone = inject(NgZone);
   private problemDetailsErrorService = inject(ProblemDetailsErrorService);
 
 
@@ -23,6 +22,6 @@ export class GlobalErrorHandler implements ErrorHandler {
       message = error.message;
     }
 
-    this.zone.run(() => this.errorDialog.open('Uuups!', message, 'warn'));
+    this.errorDialog.open('Uuups!', message, 'warn');
   }
 }

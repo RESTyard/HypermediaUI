@@ -57,7 +57,8 @@ import {NullTypeComponent} from './actions-view/parameter-action/formly-types/nu
 import {MatButtonToggleModule} from '@angular/material/button-toggle';
 import {BooleanTypeComponent} from './actions-view/parameter-action/formly-types/boolean-type';
 import {AuthService} from './auth.service';
-import {MatNativeDateModule} from '@angular/material/core';
+import {DateAdapter, MAT_DATE_FORMATS} from '@angular/material/core';
+import {ActionDateAdapter, actionDateFormats} from './actions-view/parameter-action/formly-types/action-date-adapter';
 import {FileSizePipe} from '../common/pipes/file-size.pipe';
 import {allowEmptyArrayExtension} from "./formly-extensions";
 import {PropertyTreeComponent} from "./property-tree/property-tree.component";
@@ -68,134 +69,139 @@ import {MatChipsModule} from '@angular/material/chips';
 import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 
 @NgModule({
-  exports: [HypermediaControlComponent],
-  declarations: [
-    HypermediaControlComponent,
-    PropertyTreeComponent,
-    SearchHighlightComponent,
-    PageNavigationComponent,
-    LinkViewComponent,
-    EmbeddedEntityViewComponent,
-    EntityViewComponent,
-    RawViewComponent,
-    NonSirenViewComponent,
-    ImagePreviewComponent,
-    TextPreviewComponent,
-    JsonPreviewComponent,
-    ActionsViewComponent,
-    ParameterlessActionViewComponent,
-    ParameterActionComponent,
-    FileUploadActionComponent,
-    ArrayTypeComponent,
-    ObjectTypeComponent,
-    MultiSchemaTypeComponent,
-    NullTypeComponent,
-    BooleanTypeComponent,
-    FileSizePipe,
-  ],
-  imports: [
-    CommonModule,
-    FormlyMatDatepickerModule,
-    MatCardModule,
-    MatButtonModule,
-    MatGridListModule,
-    MatCheckboxModule,
-    MatExpansionModule,
-    MatTabsModule,
-    MatTooltipModule,
-    MatIconModule,
-    MatToolbarModule,
-    MatListModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
-    MatMenuModule,
-    MatDividerModule,
-    MatButtonToggleModule,
-    MatSlideToggleModule,
-    ErrorDialogModule,
-    MatProgressSpinnerModule,
-    MatProgressBarModule,
-    NgxJsonViewerModule,
-    ReactiveFormsModule,
-    FormlyModule.forRoot({
-      extensions: [
-        {name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension}
-      ],
-      validationMessages: [
-        {name: 'required', message: 'This field is required'},
-        {name: 'type', message: typeValidationMessage},
-        {name: 'minLength', message: minLengthValidationMessage},
-        {name: 'maxLength', message: maxLengthValidationMessage},
-        {name: 'min', message: minValidationMessage},
-        {name: 'max', message: maxValidationMessage},
-        {name: 'multipleOf', message: multipleOfValidationMessage},
+    exports: [HypermediaControlComponent],
+    imports: [
+        CommonModule,
+        FormlyMatDatepickerModule,
+        MatCardModule,
+        MatButtonModule,
+        MatGridListModule,
+        MatCheckboxModule,
+        MatExpansionModule,
+        MatTabsModule,
+        MatTooltipModule,
+        MatIconModule,
+        MatToolbarModule,
+        MatListModule,
+        MatInputModule,
+        MatSelectModule,
+        MatDatepickerModule,
+        MatMenuModule,
+        MatDividerModule,
+        MatButtonToggleModule,
+        MatSlideToggleModule,
+        ErrorDialogModule,
+        MatProgressSpinnerModule,
+        MatProgressBarModule,
+        NgxJsonViewerModule,
+        ReactiveFormsModule,
+        FormlyModule.forRoot({
+            extras: {
+                showValidation: field => (field.field.type !== 'date' || !field.field.focus) &&
+                    (!!field.formControl?.touched || !!field.options.parentForm?.submitted || !!field.field.validation?.show),
+            },
+            extensions: [
+                { name: 'fix-allow-empty-arrays', extension: allowEmptyArrayExtension }
+            ],
+            validationMessages: [
+                { name: 'required', message: 'This field is required' },
+                { name: 'matDatepickerParse', message: 'Wrong date format or invalid date. Use your local format.' },
+                { name: 'type', message: typeValidationMessage },
+                { name: 'minLength', message: minLengthValidationMessage },
+                { name: 'maxLength', message: maxLengthValidationMessage },
+                { name: 'min', message: minValidationMessage },
+                { name: 'max', message: maxValidationMessage },
+                { name: 'multipleOf', message: multipleOfValidationMessage },
+                {
+                    name: 'exclusiveMinimum',
+                    message: exclusiveMinimumValidationMessage,
+                },
+                {
+                    name: 'exclusiveMaximum',
+                    message: exclusiveMaximumValidationMessage,
+                },
+                { name: 'minItems', message: minItemsValidationMessage },
+                { name: 'maxItems', message: maxItemsValidationMessage },
+                { name: 'uniqueItems', message: 'should NOT have duplicate items' },
+                { name: 'const', message: constValidationMessage },
+            ],
+            types: [
+                {
+                    name: 'null',
+                    component: NullTypeComponent,
+                    wrappers: ['form-field'],
+                },
+                {
+                    name: 'array',
+                    component: ArrayTypeComponent
+                },
+                { name: 'object', component: ObjectTypeComponent },
+                { name: 'multischema', component: MultiSchemaTypeComponent },
+                {
+                    name: 'boolean',
+                    component: BooleanTypeComponent,
+                    wrappers: ['form-field'],
+                },
+                {
+                    name: 'date',
+                    component: FormlyFieldDatepicker,
+                    wrappers: ['form-field'],
+                }
+            ],
+        }),
+        FormlyMaterialModule,
+        ClipboardModule,
+        FormsModule,
+        SettingsModule,
+        DropzoneComponent,
+        FileInputDirective,
+        MatStepperModule,
+        MatButtonToggleModule,
+        MatTree,
+        MatTreeNode,
+        MatTreeNodePadding,
+        MatTreeNodeDef,
+        MatTreeNodeToggle,
+        MatChipsModule,
+        HypermediaControlComponent,
+        PropertyTreeComponent,
+        SearchHighlightComponent,
+        PageNavigationComponent,
+        LinkViewComponent,
+        EmbeddedEntityViewComponent,
+        EntityViewComponent,
+        RawViewComponent,
+        NonSirenViewComponent,
+        ImagePreviewComponent,
+        TextPreviewComponent,
+        JsonPreviewComponent,
+        ActionsViewComponent,
+        ParameterlessActionViewComponent,
+        ParameterActionComponent,
+        FileUploadActionComponent,
+        ArrayTypeComponent,
+        ObjectTypeComponent,
+        MultiSchemaTypeComponent,
+        NullTypeComponent,
+        BooleanTypeComponent,
+        FileSizePipe
+    ],
+    providers: [
+        { provide: DateAdapter, useClass: ActionDateAdapter },
+        { provide: MAT_DATE_FORMATS, useValue: actionDateFormats },
+        HypermediaClientService,
+        AuthService,
+        ObservableLruCache,
+        SirenDeserializer,
+        SchemaSimplifier,
+        HttpClient,
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
         {
-          name: 'exclusiveMinimum',
-          message: exclusiveMinimumValidationMessage,
+            provide: LOCALE_ID,
+            useValue: navigator.language,
         },
-        {
-          name: 'exclusiveMaximum',
-          message: exclusiveMaximumValidationMessage,
-        },
-        {name: 'minItems', message: minItemsValidationMessage},
-        {name: 'maxItems', message: maxItemsValidationMessage},
-        {name: 'uniqueItems', message: 'should NOT have duplicate items'},
-        {name: 'const', message: constValidationMessage},
-      ],
-      types: [
-        {
-          name: 'null',
-          component: NullTypeComponent,
-          wrappers: ['form-field'],
-        },
-        {
-          name: 'array',
-          component: ArrayTypeComponent
-        },
-        {name: 'object', component: ObjectTypeComponent},
-        {name: 'multischema', component: MultiSchemaTypeComponent},
-        {
-          name: 'boolean',
-          component: BooleanTypeComponent,
-          wrappers: ['form-field'],
-        },
-        {
-          name: 'date',
-          component: FormlyFieldDatepicker,
-          wrappers: ['form-field'],
-        }
-      ],
-    }),
-    FormlyMaterialModule,
-    ClipboardModule,
-    FormsModule,
-    SettingsModule,
-    DropzoneComponent,
-    FileInputDirective,
-    MatStepperModule,
-    MatButtonToggleModule,
-    MatTree,
-    MatTreeNode,
-    MatTreeNodePadding,
-    MatTreeNodeDef,
-    MatTreeNodeToggle,
-    MatChipsModule
-  ],
-  providers: [
-    HypermediaClientService,
-    AuthService,
-    ObservableLruCache,
-    SirenDeserializer,
-    SchemaSimplifier,
-    HttpClient,
-    provideHttpClient(withXhr(), withInterceptorsFromDi()),
-    {
-      provide: LOCALE_ID,
-      useValue: navigator.language,
-    },
-  ]})
+    ]
+})
 export class HypermediaViewModule {}
 
 export function minItemsValidationMessage(

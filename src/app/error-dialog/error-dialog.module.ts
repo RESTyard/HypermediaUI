@@ -13,24 +13,24 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { NgxJsonViewerModule } from 'ngx-json-viewer';
 
 @NgModule({
-  imports: [
-    CommonModule,
-    MatCardModule,
-    MatButtonModule,
-    MatDividerModule,
-    MatIconModule,
-    MatExpansionModule,
-    NgxJsonViewerModule,
-  ],
-  providers: [
-    {
-      provide: ErrorHandler,
-      useClass: GlobalErrorHandler,
-    },
-    ErrorDialogPresenter,
-    ErrorDialogContainerProvider,
-  ],
-  exports: [ProblemDetailsViewComponent],
-  declarations: [ErrorModalDialogComponent, ProblemDetailsViewComponent],
+    imports: [
+        CommonModule,
+        MatCardModule,
+        MatButtonModule,
+        MatDividerModule,
+        MatIconModule,
+        MatExpansionModule,
+        NgxJsonViewerModule,
+        ErrorModalDialogComponent, ProblemDetailsViewComponent,
+    ],
+    providers: [
+        {
+            provide: ErrorHandler,
+            useClass: GlobalErrorHandler,
+        },
+        ErrorDialogPresenter,
+        ErrorDialogContainerProvider,
+    ],
+    exports: [ProblemDetailsViewComponent],
 })
 export class ErrorDialogModule {}
